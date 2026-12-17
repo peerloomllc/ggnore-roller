@@ -27,7 +27,8 @@ const result = await build({
   minify: true,
   write: false,
   legalComments: 'none',
-  plugins: [voices]
+  plugins: [voices],
+  loader: { '.jpg': 'dataurl' }
 })
 const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>')
 const html = `<!DOCTYPE html>

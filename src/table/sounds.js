@@ -24,7 +24,8 @@ export function unlock () {
     const data = noise.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  // iOS can also leave it 'interrupted'; anything but running needs a resume.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {})
 }
 
 const SURFACES = {
