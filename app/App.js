@@ -67,6 +67,10 @@ function Roller () {
         bounces={false}
         overScrollMode='never'
         setSupportMultipleWindows={false}
+        // Let the page's own sound (dice, voice lines) play; iOS otherwise keeps
+        // web audio silent.
+        mediaPlaybackRequiresUserAction={false}
+        allowsInlineMediaPlayback
       />
     </View>
   )
