@@ -13,6 +13,7 @@
 import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
+import { openOdds } from './oddsPanel.js'
 
 const TRAY = [4, 6, 8, 10, 12, 20, 100]
 const SAVED_KEY = 'ggnore.saved'
@@ -30,6 +31,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
   #hint { font-size: 14px; opacity: .7; margin-top: 2px; }
   #hint.error { color: #ff8a80; opacity: 1; }
+  #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; padding: 0 16px; z-index: 1; }
   #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(0,0,0,.6);
     padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); }
   .row { display: flex; gap: 5px; align-items: center; }
@@ -53,13 +55,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .item .sub { font-size: 13px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .sum { font-size: 22px; font-weight: 800; min-width: 44px; text-align: right; }
   .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
-    font: 15px system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+    font: 15px system-ui, sans-serif; background: #f4f1e6; color: #111; -webkit-user-select: text; user-select: text; }
   .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
   <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
+  <button id="open-odds" type="button">Odds</button>
   <div id="bottom">
     <form class="row" id="typed">
       <input id="type" placeholder="Type a roll, like 2d6+3" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
@@ -239,6 +242,7 @@ function close () {
 }
 $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
+$('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
 function roll () {

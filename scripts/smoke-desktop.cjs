@@ -1,5 +1,5 @@
 // Desktop check: open the dice table in an offscreen Electron window, roll
-// from the tray, type a roll, then open the history. Exits non-zero if any
+// from the tray, type a roll, open the history, then the odds for 3d6. Exits non-zero if any
 // step does not give the total it shows.
 // Run with: npm run smoke:desktop
 
@@ -33,6 +33,16 @@ app.whenReady().then(async () => {
     const rows = await run("document.getElementById('open-history').click(); document.querySelectorAll('#history-list .item').length")
     if (rows !== 2) failed = true
     console.log((rows === 2 ? 'PASS' : 'FAIL') + ' history: ' + rows + ' rolls listed')
+    const odds = await run(`(() => {
+      document.getElementById('open-odds').click()
+      const a = document.getElementById('odds-a'); a.value = '3d6'
+      document.getElementById('odds-form').requestSubmit()
+      const n = document.getElementById('odds-need'); n.value = '11'; n.dispatchEvent(new Event('input'))
+      return document.getElementById('odds-need-out').textContent + ' / ' + document.getElementById('odds-facts').textContent
+    })()`)
+    const oddsOk = odds === '50.0% / average 10.5, from 3 to 18, usually 8 to 13'
+    if (!oddsOk) failed = true
+    console.log((oddsOk ? 'PASS' : 'FAIL') + ' odds: 3d6 at least 11 = ' + odds)
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)
