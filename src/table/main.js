@@ -353,6 +353,11 @@ $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
 $('said').querySelector('img').src = art
 $('show-art').src = art
+// Every button, switch and link gives a light tap on the phone.
+document.addEventListener('click', e => {
+  if (e.target.closest('button, a')) send({ type: 'tap' })
+}, true)
+
 // Links open outside the app: the phone app opens them itself.
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="https://"]')
