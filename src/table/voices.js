@@ -2,8 +2,8 @@
 // with Daniel's permission). Each clip is tagged with the moments it fits;
 // the tags come from what was happening at the table when it was said.
 //
-// At most one line per roll. Crits and the highest or lowest possible total
-// always speak; other moments speak now and then, so the lines stay fun.
+// At most one line per roll. Crits always speak; other moments speak now
+// and then, with a quiet gap after each line, so the lines stay fun.
 
 import data from 'voices-data'
 import { context, playBuffer } from './sounds.js'
@@ -125,14 +125,18 @@ const CLIPS = {
 
 // How often each moment speaks (the first that matches wins).
 const CHANCE = {
-  nat1again: 1, nat20: 1, nat1: 1, max: 1, min: 1, seven: 1, hurry: 1, save: 1,
-  first: 0.7, again: 0.5, reroll: 0.3, shop: 0.5, clear: 0.25,
-  high: 0.3, low: 0.3, advantage: 0.4, initiative: 0.2, damage: 0.15, two: 0.15, start: 0.08, any: 0.05
+  nat1again: 1, nat20: 1, nat1: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
+  first: 0.4, again: 0.2, shop: 0.15, reroll: 0.1, clear: 0.1, advantage: 0.15,
+  high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02
 }
+// Crits always speak; anything else waits this long after the last line.
+const CRITS = ['nat20', 'nat1', 'nat1again']
+const QUIET_MS = 20000
 
 let enabled = true
 let current = null
 let spokeAt = 0
+let lastLineAt = -Infinity
 const bags = {}
 const buffers = {}
 
@@ -166,10 +170,12 @@ export function speak (moments, { interrupt = false } = {}) {
   if (!ctx || ctx.state !== 'running') return null
   if (current && !interrupt) return null
   for (const m of moments) {
+    if (!CRITS.includes(m) && performance.now() - lastLineAt < QUIET_MS) continue
     if (Math.random() >= (CHANCE[m] ?? 0)) continue
     const id = draw(m)
     if (!id) continue
     play(ctx, id)
+    lastLineAt = performance.now()
     lastLine = CLIPS[id][0]
     return lastLine
   }
