@@ -9,7 +9,10 @@
     "android": "npm run build:table && expo run:android",
     "ios": "npm run build:table && expo run:ios",
     "desktop": "npm run build:table && electron desktop/main.cjs",
-    "smoke:desktop": "npm run build:table && electron scripts/smoke-desktop.cjs"
+    "smoke:desktop": "npm run build:table && electron scripts/smoke-desktop.cjs",
+    "dist:linux": "node scripts/dist-desktop.mjs linux",
+    "dist:win": "node scripts/dist-desktop.mjs win",
+    "dist:mac": "scripts/build-desktop-mac.sh"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -29,6 +32,7 @@
   "devDependencies": {
     "babel-preset-expo": "^54.0.11",
     "electron": "^45.8.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
   },
   "main": "index.js",
