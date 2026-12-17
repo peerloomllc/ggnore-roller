@@ -15,6 +15,7 @@ import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
+import { showIntro, introDone } from './intro.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, lineInfo } from './voices.js'
 import art from '../voices/show.jpg'
@@ -78,6 +79,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .show-card { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; margin-bottom: 14px; }
   .show-card img { width: 64px; height: 64px; border-radius: 10px; }
+  #replay-intro { width: 100%; margin-bottom: 14px; }
   @media (prefers-reduced-motion: reduce) { #said { transition: none; } }
   #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 1; }
   #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(10,16,13,.78);
@@ -157,6 +159,7 @@ document.body.innerHTML = `
       <div class="sec" id="sec-show"><button type="button" aria-expanded="false" aria-controls="body-show"><b>gg no re</b><span>About the voices</span></button>
         <div id="body-show"><div>
           <a class="show-card" href="https://ggnorecast.com" target="_blank" rel="noopener"><img id="show-art" alt="gg no re"><div>The voices are from gg no re, an RPG podcast. Tap a line while it plays to hear the episode.<br><b>ggnorecast.com</b></div></a>
+          <button type="button" class="wide" id="replay-intro">Replay the intro</button>
         </div></div></div>
     </div>
   </div>
@@ -449,6 +452,7 @@ $('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
 function roll () {
+  if (document.getElementById('intro')) return // space or a shake behind the intro
   if (table.count && !table.rolling) table.roll()
 }
 
@@ -470,6 +474,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); roll() }
 })
 window.dispatchEvent(new Event('resize'))
+
+const intro = (replay) => showIntro({ phone: !!window.ReactNativeWebView, talk: (m) => talk(m), replay })
+$('replay-intro').onclick = () => { close(); intro(true) }
+if (!introDone()) intro(false)
 
 // iPhone: the keyboard covers the page instead of shrinking it, so lift the
 // roll box and panels by the part it covers.

@@ -35,12 +35,12 @@ const CLIPS = {
   c002: ['murder hobo', ['high']],
   c003: ['natural one', ['nat1']],
   c005: ['sicko mode', ['high', 'max']],
-  c006: ['Hey, freak-o', ['first']],
+  c006: ['Hey, freak-o', ['first', 'hello']],
   c007: ['Oh, yeah!', ['nat20']],
   c009: ['rookie numbers', ['min', 'low']],
   c010: ['executive decision', ['save']],
   c015: ['We have horses.', ['any']],
-  c016: ['Hello there, friends!', ['first']],
+  c016: ['Hello there, friends!', ['first', 'hello']],
   c018: ['Oh, you have inspiration.', ['advantage']],
   c019: ['Run away!', ['nat1']],
   c020: ['So ready, here\'s the damage', ['damage']],
@@ -58,7 +58,7 @@ const CLIPS = {
   c050: ['I\'m not even wearing pants', ['any']],
   c054: ['Oh, no!', ['nat1']],
   c055: ['Come on, good brother.', ['start']],
-  c056: ['Do it live!', ['start']],
+  c056: ['Do it live!', ['start', 'ready']],
   c057: ['We win!', ['nat20']],
   c058: ['Come on, guys, do something.', ['low']],
   c064: ['Oh, snap.', ['nat20', 'high']],
@@ -91,7 +91,7 @@ const CLIPS = {
   c143: ['Oh, come on.', ['nat1', 'low']],
   c146: ['Can\'t open the doors.', ['nat1']],
   c149: ['Roll a one. One.', ['nat1']],
-  c154: ['Let\'s do it.', ['start']],
+  c154: ['Let\'s do it.', ['start', 'ready']],
   c155: ['At least you\'re honest.', ['low', 'min']],
   c157: ['It\'s got the juice!', ['nat20', 'max']],
   c161: ['It\'ll never happen again.', ['nat1']],
@@ -128,10 +128,13 @@ const CLIPS = {
 const CHANCE = {
   nat1again: 1, nat20: 1, nat1: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
   first: 0.4, again: 0.2, shop: 0.15, reroll: 0.1, clear: 0.1, advantage: 0.15,
-  high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02
+  high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02,
+  hello: 1, ready: 1
 }
 // Crits always speak; anything else waits this long after the last line.
-const CRITS = ['nat20', 'nat1', 'nat1again']
+// These always play, even right after another line: crits, and the intro's
+// greeting (hello) and send-off (ready).
+const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready']
 const QUIET_MS = 20000
 
 let enabled = true
