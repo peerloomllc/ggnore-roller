@@ -7,15 +7,19 @@
 
 import * as THREE from 'three'
 import * as CANNON from 'cannon-es'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { shape, faceNormal, centroid } from './shapes.js'
+import { skinById, tableById } from './looks.js'
 
-const COLORS = ['#c0392b', '#2471a3', '#1e8449', '#7d3c98', '#d68910', '#17a589', '#34495e', '#b03a2e', '#5b2c6f']
 const WALL_HEIGHT = 12
 const STEP = 1 / 60
 
 // insets() gives the pixels covered by bars at the top and bottom of the page,
 // so dice stay where they can be seen.
-export function createTable (canvas, { onSettle = () => {}, onRollStart = () => {}, insets = () => ({ top: 0, bottom: 0 }) } = {}) {
+// onHit(speed, withDie) fires when a die hits the table, a wall or another die.
+export function createTable (canvas, { onSettle = () => {}, onRollStart = () => {}, onHit = () => {}, insets = () => ({ top: 0, bottom: 0 }) } = {}) {
+  let skin = skinById('classic')
+  let look = tableById('felt')
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
   renderer.shadowMap.enabled = true
@@ -26,7 +30,10 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
   camera.position.set(0, 26, 6)
   camera.lookAt(0, 0, 0.6)
 
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x334422, 1.2))
+  // A soft room for shiny and metal dice to reflect.
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environmentIntensity = 0.6
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x334422, 0.8))
   const sun = new THREE.DirectionalLight(0xffffff, 2.2)
   sun.position.set(-6, 20, 8)
   sun.castShadow = true
@@ -34,9 +41,10 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
   Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 })
   scene.add(sun)
 
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 1 }))
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ map: tableTexture(look), roughness: look.roughness }))
   floor.rotation.x = -Math.PI / 2
   floor.receiveShadow = true
+  floor.material.envMapIntensity = 0.3
   scene.add(floor)
 
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -40, 0), allowSleep: true })
@@ -100,8 +108,8 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
 
   function makeDie (kind, i) {
     const s = shape(kind)
-    const color = COLORS[(i * 4 + kind.length) % COLORS.length]
-    const mesh = new THREE.Mesh(dieGeometry(s), dieMaterials(s, color))
+    const color = skin.colors[(i * 4 + kind.length) % skin.colors.length]
+    const mesh = new THREE.Mesh(dieGeometry(s), dieMaterials(s, skin, color))
     mesh.castShadow = true
     scene.add(mesh)
     const body = new CANNON.Body({
@@ -116,7 +124,15 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
       linearDamping: 0.1
     })
     world.addBody(body)
-    return { kind, shape: s, mesh, body, color }
+    const die = { kind, shape: s, mesh, body, color, lastHit: 0 }
+    body.addEventListener('collide', (e) => {
+      const speed = Math.abs(e.contact.getImpactVelocityAlongNormal())
+      const now = performance.now()
+      if (speed < 1.2 || now - die.lastHit < 45) return
+      die.lastHit = now
+      onHit(speed, dice.some(d => d.body === e.body))
+    })
+    return die
   }
 
   // Lay the dice out in rows near the bottom edge, or throw them from there.
@@ -143,6 +159,19 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     if (!dice.length) return
     dice.forEach((d, i) => place(d, i, true))
     start()
+  }
+
+  // Change the dice skin and the table, keeping the dice where they are.
+  function setStyle ({ dice: skinId, table: tableId }) {
+    skin = skinById(skinId)
+    look = tableById(tableId)
+    floor.material.map = tableTexture(look)
+    floor.material.roughness = look.roughness
+    floor.material.needsUpdate = true
+    dice.forEach((d, i) => {
+      d.color = skin.colors[(i * 4 + d.kind.length) % skin.colors.length]
+      d.mesh.material = dieMaterials(d.shape, skin, d.color)
+    })
   }
 
   // Reroll one die where it lies: toss it up and spin it.
@@ -247,6 +276,7 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
 
   return {
     setDice,
+    setStyle,
     roll,
     rollOne,
     pick,
@@ -311,25 +341,29 @@ function innerRadius (flat) {
 }
 
 const textures = new Map()
-function dieMaterials (s, color) {
+function dieMaterials (s, skin, color) {
   return s.faces.map((f, fi) => {
     const n = faceNormal(s.vertices, f)
     const pts = f.map(i => s.vertices[i])
     const { uv, inner } = faceUVs(pts, n)
-    const key = s.kind + color + fi
-    if (!textures.has(key)) textures.set(key, faceTexture(s, f, fi, uv, inner, color))
-    return new THREE.MeshStandardMaterial({ map: textures.get(key), roughness: 0.35, metalness: 0.05 })
+    const key = s.kind + skin.id + color + fi
+    if (!textures.has(key)) textures.set(key, faceTexture(s, f, fi, uv, inner, skin, color))
+    const clear = skin.opacity !== undefined && skin.opacity < 1
+    return new THREE.MeshStandardMaterial({
+      map: textures.get(key), roughness: skin.roughness, metalness: skin.metalness, transparent: clear, opacity: clear ? skin.opacity : 1
+    })
   })
 }
 
-function faceTexture (s, f, fi, uv, inner, color) {
+function faceTexture (s, f, fi, uv, inner, skin, color) {
   const size = 256
   const cv = document.createElement('canvas')
   cv.width = cv.height = size
   const g = cv.getContext('2d')
   g.fillStyle = color
   g.fillRect(0, 0, size, size)
-  g.fillStyle = '#fff'
+  if (skin.paint) skin.paint(g, size, color)
+  g.fillStyle = skin.ink
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   if (s.corners) {
@@ -361,21 +395,20 @@ function faceTexture (s, f, fi, uv, inner, color) {
   return t
 }
 
-function feltTexture () {
+const tableTextures = new Map()
+function tableTexture (look) {
+  if (tableTextures.has(look.id)) return tableTextures.get(look.id)
   const size = 512
   const cv = document.createElement('canvas')
   cv.width = cv.height = size
-  const g = cv.getContext('2d')
-  g.fillStyle = '#1f4d2b'
-  g.fillRect(0, 0, size, size)
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.04)'
-    g.fillRect(Math.random() * size, Math.random() * size, 2, 2)
-  }
+  look.paint(cv.getContext('2d'), size)
   const t = new THREE.CanvasTexture(cv)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
-  t.repeat.set(8, 8)
+  const [rx, ry] = Array.isArray(look.repeat) ? look.repeat : [look.repeat, look.repeat]
+  t.repeat.set(rx, ry)
   t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 4
+  tableTextures.set(look.id, t)
   return t
 }
 

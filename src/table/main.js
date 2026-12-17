@@ -14,16 +14,19 @@ import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
+import { SKINS, TABLES, tableById } from './looks.js'
+import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 
 const TRAY = [4, 6, 8, 10, 12, 20, 100]
 const SAVED_KEY = 'ggnore.saved'
+const STYLE_KEY = 'ggnore.style'
 
 document.head.insertAdjacentHTML('beforeend', `<style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #10251a; font-family: system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-    color: #fff; text-align: center; background: linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,0)); pointer-events: none; }
+    color: #fff; text-align: center; background: linear-gradient(rgba(0,0,0,.78) 55%, rgba(0,0,0,0)); pointer-events: none; }
   #roll { font-size: 15px; opacity: .8; min-height: 19px; }
   #total { font-size: 60px; font-weight: 900; line-height: 1.05; min-height: 63px; text-shadow: 0 2px 8px #000; }
   #total.nat20 { color: #ffd54f; }
@@ -31,6 +34,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
   #hint { font-size: 14px; opacity: .7; margin-top: 2px; }
   #hint.error { color: #ff8a80; opacity: 1; }
+  #open-style { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; padding: 0 16px; z-index: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chips button { padding: 0 14px 0 8px; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); }
+  .chips button.on { background: #2e6b45; box-shadow: 0 0 0 2px #f4f1e6 inset; }
+  .chips i { width: 26px; height: 26px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
+  .sheet h3 { margin: 0 0 8px; font-size: 14px; opacity: .8; font-weight: 600; }
   #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; padding: 0 16px; z-index: 1; }
   #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(0,0,0,.6);
     padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); }
@@ -62,6 +71,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 document.body.innerHTML = `
   <canvas id="table"></canvas>
   <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
+  <button id="open-style" type="button">Style</button>
   <button id="open-odds" type="button">Odds</button>
   <div id="bottom">
     <form class="row" id="typed">
@@ -81,6 +91,14 @@ document.body.innerHTML = `
     </form>
     <div class="list" id="saved-list"></div>
   </div>
+  <div class="sheet" id="style">
+    <h2>Style <button class="wide" data-close>Close</button></h2>
+    <div class="list">
+      <h3>Dice</h3><div class="chips" id="style-dice"></div>
+      <h3>Table</h3><div class="chips" id="style-table"></div>
+      <h3>Sound</h3><div class="chips"><button type="button" id="style-sound"></button></div>
+    </div>
+  </div>
   <div class="sheet" id="history">
     <h2>This session <button class="wide" data-close>Close</button></h2>
     <div class="list" id="history-list"></div>
@@ -92,6 +110,7 @@ let history = []
 
 const table = createTable($('table'), {
   insets: () => ({ top: $('top').offsetHeight, bottom: $('bottom').offsetHeight }),
+  onHit: (speed, withDie) => hit(speed, withDie, tableById(style.table).sound),
   onRollStart: () => {
     $('total').textContent = ''
     $('total').className = ''
@@ -242,6 +261,44 @@ function close () {
 }
 $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
+// Dice skin, table and sound, kept on this device.
+let style = { dice: 'classic', table: 'felt', sound: true }
+try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
+
+function applyStyle () {
+  table.setStyle(style)
+  setSound(style.sound)
+  try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)) } catch {}
+  for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
+  for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
+  $('style-sound').textContent = style.sound ? 'Sound on' : 'Sound off'
+  $('style-sound').classList.toggle('on', style.sound)
+}
+
+function chip (box, id, name, swatch, onPick) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.dataset.id = id
+  b.innerHTML = '<i></i><span></span>'
+  b.querySelector('i').style.background = swatch
+  b.querySelector('span').textContent = name
+  b.onclick = onPick
+  $(box).appendChild(b)
+}
+for (const k of SKINS) {
+  const swatch = k.colors.length > 1 ? 'linear-gradient(135deg,' + k.colors.slice(0, 4).join(',') + ')' : k.colors[0]
+  chip('style-dice', k.id, k.name, swatch, () => { style.dice = k.id; applyStyle() })
+}
+for (const t of TABLES) {
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = 64
+  t.paint(cv.getContext('2d'), 64)
+  chip('style-table', t.id, t.name, 'url(' + cv.toDataURL() + ') center/cover', () => { style.table = t.id; applyStyle() })
+}
+$('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
+applyStyle()
+
+$('open-style').onclick = () => { close(); $('style').classList.add('open') }
 $('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
@@ -256,6 +313,9 @@ $('table').addEventListener('click', (e) => {
   if (i >= 0) table.rollOne(i)
   else table.roll()
 })
+// Sound may only start after a tap or a key press.
+window.addEventListener('pointerdown', unlock)
+window.addEventListener('keydown', unlock)
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return
   if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); roll() }
@@ -280,5 +340,5 @@ function send (msg) {
   if (window.ggnoreDesktop) window.ggnoreDesktop.send(msg)
 }
 
-// state and showResults are for tests.
-window.ggnore = { roll, get state () { return table.state }, showResults }
+// state, showResults and soundsPlayed are for tests.
+window.ggnore = { roll, get state () { return table.state }, showResults, soundsPlayed }
