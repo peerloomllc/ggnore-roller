@@ -182,7 +182,7 @@ document.body.innerHTML = `
       <div id="support">
         <h3>Support the show</h3>
         <p>They do it because they like to, not because they need to. If you want to chip in, do it because you want to.</p>
-        <div class="pair"><a class="btn gold" href="https://ggnorecast.com/support/" target="_blank" rel="noopener">PayPal or Venmo</a><a class="btn gold" href="https://fountain.fm/show/zdPrsM3xGJ1sZTh3qhtX" target="_blank" rel="noopener">Bitcoin</a></div>
+        <div class="pair"><a class="btn gold" href="https://ggnorecast.com/support/" target="_blank" rel="noopener">Donate with PayPal or Venmo</a></div>
       </div>
       <h3>The app</h3>
       <div class="pair"><button type="button" id="replay-intro">Replay the intro</button><a class="btn" href="https://peerloomllc.com" target="_blank" rel="noopener">Made by PeerLoom</a></div>
@@ -527,4 +527,15 @@ function send (msg) {
 }
 
 // state, showResults, soundsPlayed and line are for tests.
-window.ggnore = { roll, get state () { return table.state }, showResults, soundsPlayed, get line () { return said.line } }
+// Android's Back: step back in the intro, else close the open panel. False
+// when there is nothing to close, so the phone app can leave.
+function back () {
+  const intro = document.getElementById('intro')
+  if (intro) { intro.dispatchEvent(new Event('back')); return true }
+  const closer = document.querySelector('.sheet.open [data-close]')
+  if (!closer) return false
+  closer.click()
+  return true
+}
+
+window.ggnore = { roll, back, get state () { return table.state }, showResults, soundsPlayed, get line () { return said.line } }

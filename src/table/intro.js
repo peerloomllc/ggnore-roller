@@ -126,6 +126,8 @@ export function showIntro ({ phone, talk, replay = false }) {
     else if (act === 'back') go(card - 1)
     else if (act === 'skip') finish(false)
   })
+  // Android's Back steps back a card; on the welcome it skips the intro.
+  box.addEventListener('back', () => (card >= 0 ? go(card - 1) : finish(false)))
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') finish(false)
     else if (e.key === 'ArrowRight') box.querySelector('[data-act=next]').click()
