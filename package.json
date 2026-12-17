@@ -1,0 +1,13 @@
+{
+  "name": "ggnore-roller",
+  "version": "0.0.1",
+  "private": true,
+  "description": "3D dice roller with exact odds and gg no re podcast theme packs.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
