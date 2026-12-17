@@ -1,9 +1,12 @@
-// Dice skins and tables. Everything is painted on a canvas, so the apps ship
-// no image files.
+// Dice skins and tables. Most are painted on a canvas; the two photo tables
+// are seamless tiles made from Tim's photos (shadows and glare evened out).
+
+import leatherMat from '../tables/leather-mat.jpg'
+import pinePlanks from '../tables/pine-planks.jpg'
 //
 // A skin: { id, name, colors (one per die, in turn), ink (number colour),
 //   roughness, metalness, opacity, paint(g, size, color) for the face }
-// A table: { id, name, paint(g, size), repeat, roughness, sound }
+// A table: { id, name, paint(g, size) or image (a tile), repeat, roughness, sound }
 //   repeat: tiles across the table, or [across, down] when a tile is not square
 //   sound is what the dice hit: 'felt' | 'wood' | 'stone'
 
@@ -19,6 +22,9 @@ export const SKINS = [
 ]
 
 export const TABLES = [
+  // Photo tiles: the mat is 10 by 3 squares, the planks one board high.
+  { id: 'leather', name: 'Leather battle mat', image: leatherMat, repeat: [80 / 22.2, 80 / 6.66], roughness: 0.7, sound: 'wood' },
+  { id: 'pine', name: 'Pine planks', image: pinePlanks, repeat: [80 / 16, 80 / 6.7], roughness: 0.75, sound: 'wood' },
   { id: 'felt', name: 'Green felt', paint: felt('#1f4d2b'), repeat: 8, roughness: 1, sound: 'felt' },
   { id: 'red', name: 'Red felt', paint: felt('#5a1a1f'), repeat: 8, roughness: 1, sound: 'felt' },
   { id: 'blue', name: 'Blue felt', paint: felt('#1b3557'), repeat: 8, roughness: 1, sound: 'felt' },

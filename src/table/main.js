@@ -417,7 +417,7 @@ document.addEventListener('click', e => {
 })
 
 // Dice skin, table, dice sounds and voice lines, kept on this device.
-let style = { dice: 'classic', table: 'felt', sound: true, voices: true }
+let style = { dice: 'classic', table: 'leather', sound: true, voices: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 
 function applyStyle () {
@@ -463,10 +463,14 @@ for (const k of SKINS) {
   chip('style-dice', k.id, k.name, swatch, () => { style.dice = k.id; applyStyle() })
 }
 for (const t of TABLES) {
-  const cv = document.createElement('canvas')
-  cv.width = cv.height = 64
-  t.paint(cv.getContext('2d'), 64)
-  chip('style-table', t.id, t.name, 'url(' + cv.toDataURL() + ') center/cover', () => { style.table = t.id; applyStyle() })
+  let url = t.image
+  if (!url) {
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = 64
+    t.paint(cv.getContext('2d'), 64)
+    url = cv.toDataURL()
+  }
+  chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
 $('style-voices').onclick = () => { style.voices = !style.voices; applyStyle() }
