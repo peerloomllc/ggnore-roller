@@ -34,15 +34,12 @@ export function clearEffects () {
   layer.replaceChildren()
 }
 
-// dice: [{ kind, value, label, color, x, y }] from the table.
-// Returns 'nat20', 'nat1' or null.
-export function showResults (dice) {
+// dice: [{ kind, value, x, y }] from the table; crit: 'nat20', 'nat1' or null
+// (worked out from the kept dice, see rolls.js).
+export function showResults (dice, crit) {
   clearEffects()
-  const nat20 = dice.find(d => d.kind === 'd20' && d.value === 20)
-  const nat1 = dice.find(d => d.kind === 'd20' && d.value === 1)
-  if (nat20) { celebrate(nat20); return 'nat20' }
-  if (nat1) { groan(); return 'nat1' }
-  return null
+  if (crit === 'nat20') celebrate(dice.find(d => d.kind === 'd20' && d.value === 20) || { x: innerWidth / 2, y: innerHeight / 2 })
+  if (crit === 'nat1') groan()
 }
 
 function celebrate (die) {

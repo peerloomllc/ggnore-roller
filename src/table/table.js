@@ -142,10 +142,34 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
   function roll () {
     if (!dice.length) return
     dice.forEach((d, i) => place(d, i, true))
+    start()
+  }
+
+  // Reroll one die where it lies: toss it up and spin it.
+  function rollOne (i) {
+    const b = dice[i] && dice[i].body
+    if (!b) return
+    b.wakeUp()
+    b.position.y += 2
+    b.velocity.set(rand(-4, 4), rand(10, 14), rand(-4, 4))
+    b.angularVelocity.set(rand(-25, 25), rand(-25, 25), rand(-25, 25))
+    start()
+  }
+
+  function start () {
     rolling = true
     stillFrames = 0
     rollTime = 0
     onRollStart()
+  }
+
+  // The die under a point on the page, or -1.
+  function pick (clientX, clientY) {
+    const r = canvas.getBoundingClientRect()
+    const ray = new THREE.Raycaster()
+    ray.setFromCamera(new THREE.Vector2((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1), camera)
+    const hit = ray.intersectObjects(dice.map(d => d.mesh))[0]
+    return hit ? dice.findIndex(d => d.mesh === hit.object) : -1
   }
 
   // The face pointing up (or, on a d4, the corner pointing up).
@@ -224,6 +248,8 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
   return {
     setDice,
     roll,
+    rollOne,
+    pick,
     get rolling () { return rolling },
     get count () { return dice.length },
     // For tests: the table edges and where each die is.

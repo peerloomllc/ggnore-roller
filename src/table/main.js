@@ -1,22 +1,21 @@
 // The dice table page, shared by the phone and desktop apps.
 //
-// Tap a die in the tray to add it and roll. Tap the table (or press space,
-// or shake the phone) to roll again. The bin clears the table.
+// Tap a die in the tray to add it and roll, or type a roll like 2d6+3. Tap
+// the table (or press space, or shake the phone) to roll everything again;
+// tap one die to reroll just that die. Saved rolls and this session's
+// history open from the buttons beside the roll box.
 //
 // The apps talk to the page through window.ggnore:
 //   window.ggnore.roll()            the phone app calls this on a shake
 //   window.ReactNativeWebView / window.ggnoreDesktop get
-//   { type: 'rolling' } and { type: 'result', total, text, dice }
+//   { type: 'rolling' } and { type: 'result', total, text, roll, crit }
 
 import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
+import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 
-const MAX_DICE = 20
-const TRAY = [
-  { kind: 'd4', label: 'd4' }, { kind: 'd6', label: 'd6' }, { kind: 'd8', label: 'd8' },
-  { kind: 'd10', label: 'd10' }, { kind: 'd12', label: 'd12' }, { kind: 'd20', label: 'd20' },
-  { kind: 'd%', label: 'd%' }
-]
+const TRAY = [4, 6, 8, 10, 12, 20, 100]
+const SAVED_KEY = 'ggnore.saved'
 
 document.head.insertAdjacentHTML('beforeend', `<style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #10251a; font-family: system-ui, sans-serif;
@@ -24,28 +23,72 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
     color: #fff; text-align: center; background: linear-gradient(rgba(0,0,0,.65), rgba(0,0,0,0)); pointer-events: none; }
-  #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
+  #roll { font-size: 15px; opacity: .8; min-height: 19px; }
   #total { font-size: 60px; font-weight: 900; line-height: 1.05; min-height: 63px; text-shadow: 0 2px 8px #000; }
   #total.nat20 { color: #ffd54f; }
   #total.nat1 { color: #ff6e6e; }
-  #hint { font-size: 14px; opacity: .7; }
-  #tray { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 5px; align-items: center;
-    padding: 10px 8px calc(env(safe-area-inset-bottom) + 10px); background: rgba(0,0,0,.55); }
-  #tray button { flex: 1 1 0; min-width: 0; height: 44px; border: 0; border-radius: 22px; padding: 0;
-    background: #2e6b45; color: #fff; font-size: 14px; font-weight: 700; }
-  #tray button.clear { background: #6b2e2e; }
-  #tray button:active { filter: brightness(1.3); }
+  #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
+  #hint { font-size: 14px; opacity: .7; margin-top: 2px; }
+  #hint.error { color: #ff8a80; opacity: 1; }
+  #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(0,0,0,.6);
+    padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); }
+  .row { display: flex; gap: 5px; align-items: center; }
+  .row + .row { margin-top: 8px; }
+  button { border: 0; border-radius: 22px; height: 44px; background: #2e6b45; color: #fff; font: 700 14px system-ui, sans-serif; }
+  button:active { filter: brightness(1.3); }
+  #tray button { flex: 1 1 0; min-width: 0; padding: 0; }
+  #tray button.clear, .sheet button.del { background: #6b2e2e; }
+  #type { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border: 0; border-radius: 22px; padding: 0 16px;
+    font: 16px system-ui, sans-serif; background: #f4f1e6; color: #111; -webkit-user-select: text; user-select: text; }
+  .row button.wide { padding: 0 14px; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); max-height: 70%; display: none; flex-direction: column;
+    background: #18301f; color: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.5);
+    padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); }
+  .sheet.open { display: flex; }
+  .sheet h2 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; justify-content: space-between; }
+  .sheet .list { overflow-y: auto; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .item .what { flex: 1; min-width: 0; }
+  .item .name { font-weight: 700; }
+  .item .sub { font-size: 13px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .sum { font-size: 22px; font-weight: 800; min-width: 44px; text-align: right; }
+  .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
+    font: 15px system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+  .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
-  <div id="top"><div id="text"></div><div id="total"></div><div id="hint">Add dice below</div></div>
-  <div id="tray"></div>`
+  <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
+  <div id="bottom">
+    <form class="row" id="typed">
+      <input id="type" placeholder="Type a roll, like 2d6+3" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button class="wide" type="submit">Roll</button>
+      <button class="wide" type="button" id="open-saved">Saved</button>
+      <button class="wide" type="button" id="open-history">History</button>
+    </form>
+    <div class="row" id="tray"></div>
+  </div>
+  <div class="sheet" id="saved">
+    <h2>Saved rolls <button class="wide" data-close>Close</button></h2>
+    <form class="row" id="save-form">
+      <input id="save-name" placeholder="Name, like Longsword" autocomplete="off">
+      <input id="save-roll" placeholder="Roll, like d20+5" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="wide" type="submit">Save</button>
+    </form>
+    <div class="list" id="saved-list"></div>
+  </div>
+  <div class="sheet" id="history">
+    <h2>This session <button class="wide" data-close>Close</button></h2>
+    <div class="list" id="history-list"></div>
+  </div>`
 
 const $ = id => document.getElementById(id)
-let kinds = []
+let terms = []
+let history = []
 
 const table = createTable($('table'), {
+  insets: () => ({ top: $('top').offsetHeight, bottom: $('bottom').offsetHeight }),
   onRollStart: () => {
     $('total').textContent = ''
     $('total').className = ''
@@ -53,69 +96,179 @@ const table = createTable($('table'), {
     clearEffects()
     send({ type: 'rolling' })
   },
-  insets: () => ({ top: $('top').offsetHeight, bottom: $('tray').offsetHeight }),
   onSettle: (dice) => {
-    const r = describe(dice)
-    $('text').textContent = r.text
+    const r = totalOf(terms, dice.map(d => d.value))
+    const roll = notation(terms)
+    $('roll').textContent = roll
     $('total').textContent = r.total
-    const crit = showResults(dice)
-    $('total').className = crit || ''
-    send({ type: 'result', ...r, crit, dice })
+    $('total').className = r.crit || ''
+    $('text').textContent = diceFor(terms).length > 1 || terms.length > 1 ? r.text : ''
+    hint('Tap the table to roll again, or one die to reroll it')
+    showResults(dice, r.crit)
+    history.unshift({ roll, total: r.total, text: r.text })
+    history = history.slice(0, 100)
+    send({ type: 'result', total: r.total, text: r.text, roll, crit: r.crit })
   }
 })
 
-for (const t of TRAY) {
+// Put a roll on the table and throw it.
+function start (next) {
+  terms = next
+  table.setDice(diceFor(terms).map(d => d.kind))
+  $('roll').textContent = notation(terms)
+  if (terms.length && diceFor(terms).length) table.roll()
+}
+
+function hint (text, error) {
+  $('hint').textContent = text
+  $('hint').className = error ? 'error' : ''
+}
+
+for (const sides of TRAY) {
   const b = document.createElement('button')
-  b.textContent = t.label
-  b.setAttribute('aria-label', 'Add a ' + t.label)
-  b.onclick = () => add(t.kind)
+  b.textContent = sides === 100 ? 'd%' : 'd' + sides
+  b.setAttribute('aria-label', 'Add a ' + b.textContent)
+  b.onclick = () => {
+    const next = addDie(terms, sides)
+    if (next === terms) return hint('Up to 20 dice fit on the table', true)
+    start(next)
+  }
   $('tray').appendChild(b)
 }
 const clear = document.createElement('button')
 clear.className = 'clear'
 clear.textContent = 'Clear'
 clear.onclick = () => {
-  kinds = []
-  table.setDice(kinds)
+  start([])
   clearEffects()
+  $('roll').textContent = ''
   $('total').textContent = ''
   $('text').textContent = ''
-  $('hint').textContent = 'Add dice below'
+  hint('Add dice below')
 }
 $('tray').appendChild(clear)
-window.dispatchEvent(new Event('resize'))
 
-function add (kind) {
-  const more = kind === 'd%' ? ['d100t', 'd100u'] : [kind]
-  if (kinds.length + more.length > MAX_DICE) return
-  kinds = kinds.concat(more)
-  table.setDice(kinds)
-  $('hint').textContent = 'Tap the table to roll again'
-  table.roll()
+$('typed').onsubmit = (e) => {
+  e.preventDefault()
+  const text = $('type').value.trim()
+  if (!text) return
+  try {
+    start(rollFrom(text))
+    $('type').blur()
+  } catch (err) {
+    hint(err.message, true)
+  }
 }
+
+// Saved rolls stay on this device.
+function loadSaved () {
+  try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || [] } catch { return [] }
+}
+function storeSaved (list) {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)) } catch {}
+}
+
+function showSaved () {
+  const list = loadSaved()
+  const box = $('saved-list')
+  box.replaceChildren()
+  if (!list.length) box.innerHTML = '<div class="empty">Nothing saved yet. Give a roll a name above.</div>'
+  list.forEach((s, i) => {
+    const row = item(s.name, s.roll, '', () => { close(); tryRoll(s.roll) })
+    const del = document.createElement('button')
+    del.className = 'del wide'
+    del.textContent = 'Delete'
+    del.setAttribute('aria-label', 'Delete ' + s.name)
+    del.onclick = (e) => {
+      e.stopPropagation()
+      const next = loadSaved()
+      next.splice(i, 1)
+      storeSaved(next)
+      showSaved()
+    }
+    row.appendChild(del)
+    box.appendChild(row)
+  })
+}
+
+$('save-form').onsubmit = (e) => {
+  e.preventDefault()
+  const roll = $('save-roll').value.trim()
+  try { rollFrom(roll) } catch (err) { return hint(err.message, true) }
+  const name = $('save-name').value.trim() || roll
+  storeSaved(loadSaved().concat({ name, roll }))
+  $('save-name').value = ''
+  $('save-roll').value = ''
+  showSaved()
+}
+
+function showHistory () {
+  const box = $('history-list')
+  box.replaceChildren()
+  if (!history.length) box.innerHTML = '<div class="empty">No rolls yet.</div>'
+  for (const h of history) box.appendChild(item(h.roll, h.text, h.total, () => { close(); tryRoll(h.roll) }))
+}
+
+function item (name, sub, sum, onTap) {
+  const row = document.createElement('div')
+  row.className = 'item'
+  row.innerHTML = '<div class="what"><div class="name"></div><div class="sub"></div></div><div class="sum"></div>'
+  row.querySelector('.name').textContent = name
+  row.querySelector('.sub').textContent = sub
+  row.querySelector('.sum').textContent = sum
+  row.onclick = onTap
+  return row
+}
+
+function tryRoll (text) {
+  try { start(rollFrom(text)) } catch (err) { hint(err.message, true) }
+}
+
+function open (id) {
+  close()
+  if (id === 'saved') {
+    $('save-roll').value = terms.length ? notation(terms) : ''
+    showSaved()
+  } else {
+    showHistory()
+  }
+  $(id).classList.add('open')
+}
+function close () {
+  for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open')
+}
+$('open-saved').onclick = () => open('saved')
+$('open-history').onclick = () => open('history')
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
 function roll () {
   if (table.count && !table.rolling) table.roll()
 }
 
-// "d8 + d6 + d20 = 23"; a d% pair counts as one die from 1 to 100.
-export function describe (dice) {
-  const parts = []
-  const names = []
-  for (let i = 0; i < dice.length; i++) {
-    const d = dice[i]
-    if (d.kind === 'd100t' && dice[i + 1] && dice[i + 1].kind === 'd100u') {
-      parts.push(d.value + dice[i + 1].value || 100)
-      names.push('d%')
-      i++
-    } else {
-      parts.push(d.value)
-      names.push(d.kind)
-    }
-  }
-  const total = parts.reduce((a, b) => a + b, 0)
-  return { total, text: names.join(' + ') + (parts.length > 1 ? ' (' + parts.join(' + ') + ')' : '') }
+$('table').addEventListener('click', (e) => {
+  if (!table.count || table.rolling) return
+  close()
+  const i = table.pick(e.clientX, e.clientY)
+  if (i >= 0) table.rollOne(i)
+  else table.roll()
+})
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); roll() }
+})
+window.dispatchEvent(new Event('resize'))
+
+// iPhone: the keyboard covers the page instead of shrinking it, so lift the
+// roll box and panels by the part it covers.
+function lift () {
+  const v = window.visualViewport
+  if (!v) return
+  const covered = Math.max(0, window.innerHeight - v.height - v.offsetTop)
+  document.documentElement.style.setProperty('--kb', covered + 'px')
+  if (v.offsetTop) window.scrollTo(0, 0)
 }
+window.visualViewport && window.visualViewport.addEventListener('resize', lift)
+window.visualViewport && window.visualViewport.addEventListener('scroll', lift)
 
 function send (msg) {
   const s = JSON.stringify(msg)
@@ -123,9 +276,5 @@ function send (msg) {
   if (window.ggnoreDesktop) window.ggnoreDesktop.send(msg)
 }
 
-$('table').addEventListener('click', roll)
-window.addEventListener('keydown', e => {
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); roll() }
-})
 // state and showResults are for tests.
 window.ggnore = { roll, get state () { return table.state }, showResults }
