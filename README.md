@@ -7,8 +7,17 @@ your device.
 
 ## Download
 
-Coming soon on Google Play, the App Store, Zapstore and
-[GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases).
+- **Android:** [Zapstore](https://zapstore.dev/apps/com.peerloom.ggnoreroller)
+  or the APK from [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
+- **Mac:** the .dmg for Apple silicon (arm64) or Intel (x64) from
+  [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
+- **Windows:** GGNORE-Roller-Setup from
+  [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest).
+  Windows may warn that the app is from an unknown publisher; choose More info,
+  then Run anyway
+- **Linux:** the AppImage, or the .deb for Debian and Ubuntu, from
+  [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
+- **Google Play and the App Store:** coming soon
 
 ## Features
 
