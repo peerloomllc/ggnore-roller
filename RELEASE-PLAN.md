@@ -6,17 +6,15 @@ links (so no `assetlinks.json` entry), no worklet and no desktop tray or
 login item. Steps marked **Tim** need his sign-in or a password; the rest
 are PRs.
 
-## 0. Decisions first
+## 0. Decisions (made 2026-12-17)
 
-These change what gets set up, so settle them before step 1.
-
-| Decision | Options | Affects |
-| --- | --- | --- |
-| Store name | "GGNORE Roller" if free on both stores; else e.g. "GGNORE Roller: Dice & Odds" | Store records, website, Zapstore |
-| Price | Free (recommended for 1.0) or paid | Store pricing, whether the donate link stays |
-| Repo | Public (like the other apps) or private | GitHub releases and desktop update checks need a public repo or a public releases repo |
-| License | MIT for the code, with the voice clips and show art marked as gg no re's and not covered | LICENSE, README, third-party notices |
-| First version | 1.0.0 (package.json is 0.0.1) | release.sh, store versions |
+| Decision | Choice |
+| --- | --- |
+| Store name | "GGNORE Roller" on both stores. The descriptions and keywords carry "dice", "die", "dice roller" and "RPG" so people can find it. |
+| Price | Free. The donate link to gg no re stays on Android and desktop. |
+| Repo | Public, after scanning the history for secrets. |
+| License | MIT for the code. The voice clips, show art and "gg no re" name are marked as the show's, used with permission. |
+| First version | 1.0.0 |
 
 ## 1. Repo and documentation
 
