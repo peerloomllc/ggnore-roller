@@ -1,0 +1,19 @@
+PURPOSE AND AUDIENCE
+GGNORE Roller is a 3D dice roller for people who play Dungeons & Dragons and other tabletop role-playing games. It rolls virtual dice, shows the exact odds of a roll and plays short voice lines from the gg no re podcast on big moments, such as rolling a natural 20.
+
+HOW TO USE IT
+No login, credentials or sample files are needed.
+1. Open the app. The short tour can be skipped with "Skip, I know dice".
+2. Tap d20 in the tray at the bottom, then tap the table to roll. Shaking the phone also rolls.
+3. Type a roll such as "2d6+3" or "d20 advantage" in the box and tap the arrow.
+4. Tap the chart button at the top right to see the odds for the dice on the table.
+5. The gear opens Settings: dice and table looks, sound and voice lines, and About.
+
+EXTERNAL SERVICES
+None. The app makes no network requests. The voice clips and show art are built in. Links in About and in the voice captions open in Safari.
+
+THIRD-PARTY CONTENT
+The voice clips, show art and the "gg no re" name belong to the gg no re podcast (https://ggnorecast.com) and are used with the podcast's permission.
+
+GAMBLING
+None. The dice are for tabletop games. Nothing is bet, bought or won.

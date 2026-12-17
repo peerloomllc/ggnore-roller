@@ -14,8 +14,8 @@ research/.venv/
 research/.ldpath
 assets/table.html
 app/table-html.js
-android/
-ios/
+/android/
+/ios/
 .expo/
 research/moments.md
 
