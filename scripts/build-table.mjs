@@ -27,10 +27,27 @@ const result = await build({
   minify: true,
   write: false,
   legalComments: 'none',
+  metafile: true,
   plugins: [voices],
   loader: { '.jpg': 'dataurl' },
   define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) }
 })
+// THIRD-PARTY-NOTICES.txt: the licence of every npm package bundled into the
+// page, read from the build itself so it stays in step.
+const packages = new Set()
+for (const file of Object.keys(result.metafile.inputs)) {
+  const m = file.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/)
+  if (m) packages.add(m[1])
+}
+let notices = 'GGNORE Roller includes the following third-party software.\n'
+for (const name of [...packages].sort()) {
+  const dir = 'node_modules/' + name
+  const { version, license } = JSON.parse(readFileSync(dir + '/package.json', 'utf8'))
+  const file = readdirSync(dir).find(f => /^licen[cs]e/i.test(f))
+  notices += `\n${'='.repeat(72)}\n${name} ${version} (${license})\n${'='.repeat(72)}\n\n` + (file ? readFileSync(dir + '/' + file, 'utf8').trim() : license) + '\n'
+}
+writeFileSync('THIRD-PARTY-NOTICES.txt', notices)
+
 const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>')
 const html = `<!DOCTYPE html>
 <html>
