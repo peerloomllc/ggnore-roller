@@ -22,6 +22,16 @@ import { settleMoments, startMoments } from './moments.js'
 import { odds } from '../odds/index.js'
 
 const TRAY = [4, 6, 8, 10, 12, 20, 100]
+// Line icons, drawn in the button's text colour.
+const svg = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const ICON = {
+  settings: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  odds: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  saved: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'),
+  history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  go: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  clear: svg('<path d="M6 6l12 12M18 6 6 18"/>')
+}
 const SAVED_KEY = 'ggnore.saved'
 const STYLE_KEY = 'ggnore.style'
 
@@ -29,8 +39,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #10251a; font-family: system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-    color: #fff; text-align: center; background: linear-gradient(rgba(0,0,0,.78) 55%, rgba(0,0,0,0)); pointer-events: none; }
+  #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 64px 14px;
+    color: #fff; text-align: center; background: linear-gradient(rgba(6,12,9,.78) 55%, rgba(6,12,9,0)); pointer-events: none; }
   #roll { font-size: 15px; opacity: .8; min-height: 19px; }
   #total { font-size: 60px; font-weight: 900; line-height: 1.05; min-height: 63px; text-shadow: 0 2px 8px #000; }
   #total.nat20 { color: #ffd54f; }
@@ -38,10 +48,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
   #hint { font-size: 14px; opacity: .7; margin-top: 2px; }
   #hint.error { color: #ff8a80; opacity: 1; }
-  #open-style { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; padding: 0 16px; z-index: 1; }
+  #open-style { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; z-index: 1; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .chips button { padding: 0 14px 0 8px; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.08); }
-  .chips button.on { background: #2e6b45; box-shadow: 0 0 0 2px #f4f1e6 inset; }
+  .chips button.on { background: rgba(224,184,79,.16); box-shadow: 0 0 0 2px #e0b84f inset; }
   .chips i { width: 26px; height: 26px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
   .sheet h3 { margin: 0 0 8px; font-size: 14px; opacity: .8; font-weight: 600; }
   .sec { border-top: 1px solid rgba(255,255,255,.1); }
@@ -58,7 +68,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; padding: 0 4px; font-size: 15px; }
   .switch i { position: relative; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); transition: background .2s; flex: none; }
   .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f4f1e6; transition: transform .2s; }
-  .switch[aria-checked=true] i { background: #2e8b57; }
+  .switch[aria-checked=true] i { background: #c9a227; }
   .switch[aria-checked=true] i::after { transform: translateX(18px); }
   @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
   #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
@@ -69,20 +79,31 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .show-card { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; margin-bottom: 14px; }
   .show-card img { width: 64px; height: 64px; border-radius: 10px; }
   @media (prefers-reduced-motion: reduce) { #said { transition: none; } }
-  #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; padding: 0 16px; z-index: 1; }
-  #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(0,0,0,.6);
-    padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); }
-  .row { display: flex; gap: 5px; align-items: center; }
-  .row + .row { margin-top: 8px; }
-  button { border: 0; border-radius: 22px; height: 44px; background: #2e6b45; color: #fff; font: 700 14px system-ui, sans-serif; }
-  button:active { filter: brightness(1.3); }
-  #tray button { flex: 1 1 0; min-width: 0; padding: 0; }
-  #tray button.clear, .sheet button.del { background: #6b2e2e; }
-  #type { flex: 1; min-width: 0; height: 44px; box-sizing: border-box; border: 0; border-radius: 22px; padding: 0 16px;
-    font: 16px system-ui, sans-serif; background: #f4f1e6; color: #111; -webkit-user-select: text; user-select: text; }
+  #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 1; }
+  #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(10,16,13,.78);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 18px 18px 0 0;
+    padding: 10px 10px calc(env(safe-area-inset-bottom) + 8px); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row + .row { margin-top: 6px; }
+  button { border: 0; border-radius: 22px; height: 44px; background: rgba(255,255,255,.1); color: #fff; font: 600 14px system-ui, sans-serif; }
+  button:active { background: rgba(255,255,255,.2); }
+  button.icon { width: 44px; padding: 0; display: grid; place-items: center; flex: none; }
+  #open-style, #open-odds { background: rgba(10,16,13,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #tray { gap: 2px; }
+  #tray button { flex: 1 1 0; min-width: 0; padding: 0; background: none; color: rgba(255,255,255,.88); font-size: 15px; border-radius: 12px; }
+  #tray button:active { background: rgba(255,255,255,.14); }
+  #tray button.clear { display: grid; place-items: center; color: #ff9a8a; }
+  .sheet button.del { background: rgba(255,110,110,.16); color: #ff9a8a; }
+  .sheet button[type=submit] { background: #e0b84f; color: #1b1405; }
+  .field { flex: 1; min-width: 0; position: relative; }
+  #type { width: 100%; height: 44px; box-sizing: border-box; border: 0; border-radius: 22px; padding: 0 52px 0 16px;
+    font: 16px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
+  #type::placeholder { color: rgba(255,255,255,.5); }
+  .field .go { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; background: #e0b84f; color: #1b1405; }
+  .field .go:active { background: #f0cc6a; }
   .row button.wide { padding: 0 14px; }
   .sheet { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); max-height: 70%; display: none; flex-direction: column;
-    background: #18301f; color: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.5);
+    background: #121a15; color: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.5);
     padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); }
   .sheet.open { display: flex; }
   .sheet h2 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; justify-content: space-between; }
@@ -93,22 +114,22 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .item .sub { font-size: 13px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .sum { font-size: 22px; font-weight: 800; min-width: 44px; text-align: right; }
   .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
-    font: 15px system-ui, sans-serif; background: #f4f1e6; color: #111; -webkit-user-select: text; user-select: text; }
+    font: 15px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
+  .sheet input::placeholder { color: rgba(255,255,255,.5); }
   .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
   <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
-  <button id="open-style" type="button">Settings</button>
+  <button id="open-style" class="icon" type="button" aria-label="Settings">${ICON.settings}</button>
   <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
-  <button id="open-odds" type="button">Odds</button>
+  <button id="open-odds" class="icon" type="button" aria-label="Odds">${ICON.odds}</button>
   <div id="bottom">
     <form class="row" id="typed">
-      <input id="type" placeholder="Type a roll, like 2d6+3" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-      <button class="wide" type="submit">Roll</button>
-      <button class="wide" type="button" id="open-saved">Saved</button>
-      <button class="wide" type="button" id="open-history">History</button>
+      <div class="field"><input id="type" placeholder="Type a roll: 2d6+3" aria-label="Type a roll" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="icon go" type="submit" aria-label="Roll">${ICON.go}</button></div>
+      <button class="icon" type="button" id="open-saved" aria-label="Saved rolls">${ICON.saved}</button>
+      <button class="icon" type="button" id="open-history" aria-label="History">${ICON.history}</button>
     </form>
     <div class="row" id="tray"></div>
   </div>
@@ -199,7 +220,7 @@ const table = createTable($('table'), {
     $('total').textContent = r.total
     $('total').className = r.crit || ''
     $('text').textContent = diceFor(terms).length > 1 || terms.length > 1 ? r.text : ''
-    hint('Tap the table to roll again, or one die to reroll it')
+    hint(history.length ? '' : 'Tap the table to roll again, or one die to reroll it')
     showResults(dice, r.crit)
     history.unshift({ roll, total: r.total, text: r.text })
     history = history.slice(0, 100)
@@ -247,7 +268,8 @@ for (const sides of TRAY) {
 }
 const clear = document.createElement('button')
 clear.className = 'clear'
-clear.textContent = 'Clear'
+clear.innerHTML = ICON.clear
+clear.setAttribute('aria-label', 'Clear the table')
 clear.onclick = () => {
   if (terms.length) talk(['clear'])
   start([])
