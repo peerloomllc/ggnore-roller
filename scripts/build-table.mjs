@@ -3,7 +3,22 @@
 //   app/table-html.js      the same page as a string for the phone app's web view
 
 import { build } from 'esbuild'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+
+// The voice clips in src/voices, as one module of base64 strings by clip id.
+const voices = {
+  name: 'voices-data',
+  setup (b) {
+    b.onResolve({ filter: /^voices-data$/ }, () => ({ path: 'voices-data', namespace: 'voices' }))
+    b.onLoad({ filter: /.*/, namespace: 'voices' }, () => {
+      const data = {}
+      for (const f of readdirSync('src/voices').filter(f => f.endsWith('.mp3'))) {
+        data[f.slice(0, -4)] = readFileSync('src/voices/' + f).toString('base64')
+      }
+      return { contents: 'export default ' + JSON.stringify(data), loader: 'js' }
+    })
+  }
+}
 
 const result = await build({
   entryPoints: ['src/table/main.js'],
@@ -11,7 +26,8 @@ const result = await build({
   format: 'iife',
   minify: true,
   write: false,
-  legalComments: 'none'
+  legalComments: 'none',
+  plugins: [voices]
 })
 const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>')
 const html = `<!DOCTYPE html>

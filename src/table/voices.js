@@ -1,0 +1,191 @@
+// Voice lines from the gg no re podcast (clips in src/voices, chosen by Tim
+// with Daniel's permission). Each clip is tagged with the moments it fits;
+// the tags come from what was happening at the table when it was said.
+//
+// At most one line per roll. Crits and the highest or lowest possible total
+// always speak; other moments speak now and then, so the lines stay fun.
+
+import data from 'voices-data'
+import { context, playBuffer } from './sounds.js'
+
+// id: [text, moments]
+//   start      as the dice are thrown (any roll)
+//   damage     thrown, a roll with no d20
+//   initiative thrown, a single d20 on its own
+//   two        thrown, exactly two dice
+//   advantage  thrown, a roll that keeps some d20s (advantage, disadvantage)
+//   first      the first roll since the app opened
+//   nat20      a kept d20 shows 20
+//   nat1       a kept d20 shows 1
+//   nat1again  a natural 1 right after a natural 1
+//   max        the highest possible total (2 or more dice, or no d20)
+//   min        the lowest possible total (2 or more dice, no d20)
+//   high, low  the top or bottom fifth of what the roll can make
+//   again      the same total as the last roll
+//   seven      7 twice in a row
+//   reroll     one die rerolled by tapping it
+//   save       a roll saved
+//   clear      the table cleared
+//   shop       the settings sheet opened
+//   hurry      three rolls inside five seconds
+//   any        a line now and then, on any roll
+const CLIPS = {
+  c001: ['scrambling up a tree', ['any']],
+  c002: ['murder hobo', ['high']],
+  c003: ['natural one', ['nat1']],
+  c005: ['sicko mode', ['high', 'max']],
+  c006: ['Hey, freak-o', ['first']],
+  c007: ['Oh, yeah!', ['nat20']],
+  c009: ['rookie numbers', ['min', 'low']],
+  c010: ['executive decision', ['save']],
+  c015: ['We have horses.', ['any']],
+  c016: ['Hello there, friends!', ['first']],
+  c018: ['Oh, you have inspiration.', ['advantage']],
+  c019: ['Run away!', ['nat1']],
+  c020: ['So ready, here\'s the damage', ['damage']],
+  c021: ['I\'m never ready.', ['start']],
+  c023: ['Roll Tide.', ['nat20', 'start']],
+  c025: ['Boom!', ['nat20', 'high']],
+  c026: ['What a loser.', ['nat1', 'min']],
+  c028: ['But that\'s it.', ['low']],
+  c032: ['Freak-o!', ['first']],
+  c038: ['In my mouth!', ['any']],
+  c041: ['Surprise!', ['nat20']],
+  c045: ['Hey, little girl.', ['any']],
+  c047: ['Roll initiative.', ['initiative']],
+  c049: ['Hey, ghost!', ['any']],
+  c050: ['I\'m not even wearing pants', ['any']],
+  c054: ['Oh, no!', ['nat1']],
+  c055: ['Come on, good brother.', ['start']],
+  c056: ['Do it live!', ['start']],
+  c057: ['We win!', ['nat20']],
+  c058: ['Come on, guys, do something.', ['low']],
+  c064: ['Oh, snap.', ['nat20', 'high']],
+  c065: ['Stop it.', ['nat1', 'clear']],
+  c066: ['Squirtle, no.', ['nat1']],
+  c067: ['All right, seven again.', ['seven']],
+  c068: ['Chew in your Cheetos again.', ['again']],
+  c071: ['Roll two. So I started blast!', ['two']],
+  c072: ['Hey, guys, shut up.', ['hurry']],
+  c073: ['Oh, wait.', ['clear']],
+  c074: ['What you buying?', ['shop']],
+  c081: ['Do it again.', ['reroll']],
+  c090: ['Aw, dang it!', ['nat1', 'low']],
+  c091: ['They\'re gonna be pissed.', ['high']],
+  c093: ['That\'s what I always say.', ['any']],
+  c095: ['Reduce.', ['low']],
+  c099: ['Oh my god.', ['nat20']],
+  c103: ['Something like that, that\'ll work', ['low']],
+  c105: ['Yeah, he\'s dead.', ['high', 'max']],
+  c107: ['Woo! Maximum damage!', ['max']],
+  c110: ['Mage hand.', ['reroll']],
+  c111: ['Blood fell out', ['nat1']],
+  c114: ['It\'s a... Oh!', ['nat20']],
+  c121: ['Didn\'t think so', ['low', 'min']],
+  c125: ['Oh, he got it.', ['high']],
+  c128: ['That was the monster', ['any']],
+  c134: ['Now we have to roll initiative.', ['initiative']],
+  c137: ['Because of the implication.', ['any']],
+  c140: ['Kobe!', ['nat20']],
+  c143: ['Oh, come on.', ['nat1', 'low']],
+  c146: ['Can\'t open the doors.', ['nat1']],
+  c149: ['Roll a one. One.', ['nat1']],
+  c154: ['Let\'s do it.', ['start']],
+  c155: ['At least you\'re honest.', ['low', 'min']],
+  c157: ['It\'s got the juice!', ['nat20', 'max']],
+  c161: ['It\'ll never happen again.', ['nat1']],
+  c162: ['And roll a one again.', ['nat1again']],
+  c163: ['Ooh.', ['high']],
+  c165: ['We live in a society.', ['any']],
+  c172: ['Roll your damage.', ['damage']],
+  c178: ['Yeah, you do it.', ['start']],
+  c179: ['You thought?', ['low']],
+  c181: ['Go!', ['start']],
+  c183: ['Are you anti-cake?', ['any']],
+  c187: ['You\'re a monster.', ['high', 'max']],
+  c193: ['Oh!', ['high']],
+  c194: ['(laugh)', ['nat1', 'any']],
+  c195: ['(laugh)', ['low']],
+  c197: ['(laugh)', ['nat1']],
+  c202: ['(laugh)', ['any']],
+  c203: ['(laugh)', ['low']],
+  c206: ['Ha!', ['low']],
+  c207: ['Oh, oh, oh, oh.', ['high']],
+  c211: ['(laugh)', ['nat1']],
+  c214: ['(laugh)', ['any']],
+  c218: ['My monster is ready.', ['start']],
+  c221: ['Bone got you for the win!', ['nat20']],
+  c223: ['I\'m the bone magnet master', ['nat20']],
+  c224: ['Bone magnet!', ['nat20', 'max']],
+  c225: ['I\'m going to bone magnet you guys to pieces', ['max']],
+  c226: ['Thank you, Bone Magnet.', ['nat20']],
+  c228: ['Bone Saw is ready!', ['start', 'first']],
+  c229: ['I rip your bones out!', ['nat20', 'max']]
+}
+
+// How often each moment speaks (the first that matches wins).
+const CHANCE = {
+  nat1again: 1, nat20: 1, nat1: 1, max: 1, min: 1, seven: 1, hurry: 1, save: 1,
+  first: 0.7, again: 0.5, reroll: 0.3, shop: 0.5, clear: 0.25,
+  high: 0.3, low: 0.3, advantage: 0.4, initiative: 0.2, damage: 0.15, two: 0.15, start: 0.08, any: 0.05
+}
+
+let enabled = true
+let current = null
+let spokeAt = 0
+const bags = {}
+const buffers = {}
+
+export function setVoices (on) {
+  enabled = on
+  if (!on) stop()
+}
+
+// For tests: the last line chosen.
+export let lastLine = null
+
+function stop () {
+  try { current && current.stop() } catch {}
+  current = null
+}
+
+// One clip for a moment: a shuffled bag, so no line repeats until the rest
+// of its moment has played.
+function draw (moment) {
+  if (!bags[moment] || !bags[moment].length) {
+    bags[moment] = Object.keys(CLIPS).filter(id => CLIPS[id][1].includes(moment)).sort(() => Math.random() - 0.5)
+  }
+  return bags[moment].pop()
+}
+
+// Try each moment in order; speak for the first whose chance comes up.
+// Returns the line spoken, or null.
+export function speak (moments, { interrupt = false } = {}) {
+  if (!enabled) return null
+  const ctx = context()
+  if (!ctx || ctx.state !== 'running') return null
+  if (current && !interrupt) return null
+  for (const m of moments) {
+    if (Math.random() >= (CHANCE[m] ?? 0)) continue
+    const id = draw(m)
+    if (!id) continue
+    play(ctx, id)
+    lastLine = CLIPS[id][0]
+    return lastLine
+  }
+  return null
+}
+
+async function play (ctx, id) {
+  stop()
+  const at = spokeAt = performance.now()
+  if (!buffers[id]) {
+    const bin = atob(data[id])
+    const bytes = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
+    buffers[id] = await new Promise((resolve, reject) => ctx.decodeAudioData(bytes.buffer, resolve, reject))
+  }
+  if (at !== spokeAt) return
+  current = playBuffer(buffers[id], 1)
+  current.onended = () => { if (current && at === spokeAt) current = null }
+}

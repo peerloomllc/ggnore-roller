@@ -16,6 +16,9 @@ import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, tableById } from './looks.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
+import { speak, setVoices } from './voices.js'
+import { settleMoments, startMoments } from './moments.js'
+import { odds } from '../odds/index.js'
 
 const TRAY = [4, 6, 8, 10, 12, 20, 100]
 const SAVED_KEY = 'ggnore.saved'
@@ -71,7 +74,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 document.body.innerHTML = `
   <canvas id="table"></canvas>
   <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
-  <button id="open-style" type="button">Style</button>
+  <button id="open-style" type="button">Settings</button>
   <button id="open-odds" type="button">Odds</button>
   <div id="bottom">
     <form class="row" id="typed">
@@ -92,11 +95,11 @@ document.body.innerHTML = `
     <div class="list" id="saved-list"></div>
   </div>
   <div class="sheet" id="style">
-    <h2>Style <button class="wide" data-close>Close</button></h2>
+    <h2>Settings <button class="wide" data-close>Close</button></h2>
     <div class="list">
       <h3>Dice</h3><div class="chips" id="style-dice"></div>
       <h3>Table</h3><div class="chips" id="style-table"></div>
-      <h3>Sound</h3><div class="chips"><button type="button" id="style-sound"></button></div>
+      <h3>Sound</h3><div class="chips"><button type="button" id="style-sound"></button><button type="button" id="style-voices"></button></div>
     </div>
   </div>
   <div class="sheet" id="history">
@@ -107,6 +110,9 @@ document.body.innerHTML = `
 const $ = id => document.getElementById(id)
 let terms = []
 let history = []
+// What the voice lines need to know about recent rolls.
+const said = { first: true, rerolling: false, lastCrit: null, lastTotal: null, times: [], line: null }
+const talk = (moments, opts) => { const l = speak(moments, opts); if (l) said.line = l; return l }
 
 const table = createTable($('table'), {
   insets: () => ({ top: $('top').offsetHeight, bottom: $('bottom').offsetHeight }),
@@ -117,6 +123,20 @@ const table = createTable($('table'), {
     $('text').textContent = ''
     clearEffects()
     send({ type: 'rolling' })
+    const now = performance.now()
+    said.times = said.times.filter(t => now - t < 5000).concat(now)
+    if (said.times.length >= 3) { said.times = []; talk(['hurry']) } else if (said.rerolling) talk(['reroll'])
+    else {
+      const dice = diceFor(terms)
+      talk(startMoments({
+        first: said.first,
+        dice: dice.length,
+        hasD20: terms.some(t => t.sides === 20),
+        keepsSome: terms.some(t => t.sides === 20 && t.keep < t.count)
+      }))
+    }
+    said.first = false
+    said.rerolling = false
   },
   onSettle: (dice) => {
     const r = totalOf(terms, dice.map(d => d.value))
@@ -130,6 +150,20 @@ const table = createTable($('table'), {
     history.unshift({ roll, total: r.total, text: r.text })
     history = history.slice(0, 100)
     send({ type: 'result', total: r.total, text: r.text, roll, crit: r.crit })
+    let range = { min: r.total, max: r.total }
+    try { range = odds(roll) } catch {}
+    talk(settleMoments({
+      crit: r.crit,
+      lastCrit: said.lastCrit,
+      total: r.total,
+      lastTotal: said.lastTotal,
+      min: range.min,
+      max: range.max,
+      dice: diceFor(terms).length,
+      hasD20: terms.some(t => t.sides === 20)
+    }), { interrupt: !!r.crit })
+    said.lastCrit = r.crit
+    said.lastTotal = r.total
   }
 })
 
@@ -161,6 +195,7 @@ const clear = document.createElement('button')
 clear.className = 'clear'
 clear.textContent = 'Clear'
 clear.onclick = () => {
+  if (terms.length) talk(['clear'])
   start([])
   clearEffects()
   $('roll').textContent = ''
@@ -219,6 +254,7 @@ $('save-form').onsubmit = (e) => {
   try { rollFrom(roll) } catch (err) { return hint(err.message, true) }
   const name = $('save-name').value.trim() || roll
   storeSaved(loadSaved().concat({ name, roll }))
+  talk(['save'])
   $('save-name').value = ''
   $('save-roll').value = ''
   showSaved()
@@ -261,18 +297,21 @@ function close () {
 }
 $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
-// Dice skin, table and sound, kept on this device.
-let style = { dice: 'classic', table: 'felt', sound: true }
+// Dice skin, table, dice sounds and voice lines, kept on this device.
+let style = { dice: 'classic', table: 'felt', sound: true, voices: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 
 function applyStyle () {
   table.setStyle(style)
   setSound(style.sound)
+  setVoices(style.voices)
   try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)) } catch {}
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
-  $('style-sound').textContent = style.sound ? 'Sound on' : 'Sound off'
+  $('style-sound').textContent = style.sound ? 'Dice sounds on' : 'Dice sounds off'
   $('style-sound').classList.toggle('on', style.sound)
+  $('style-voices').textContent = style.voices ? 'gg no re voices on' : 'gg no re voices off'
+  $('style-voices').classList.toggle('on', style.voices)
 }
 
 function chip (box, id, name, swatch, onPick) {
@@ -296,9 +335,10 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + cv.toDataURL() + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
+$('style-voices').onclick = () => { style.voices = !style.voices; applyStyle() }
 applyStyle()
 
-$('open-style').onclick = () => { close(); $('style').classList.add('open') }
+$('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
 $('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
@@ -310,7 +350,7 @@ $('table').addEventListener('click', (e) => {
   if (!table.count || table.rolling) return
   close()
   const i = table.pick(e.clientX, e.clientY)
-  if (i >= 0) table.rollOne(i)
+  if (i >= 0) { said.rerolling = true; table.rollOne(i) }
   else table.roll()
 })
 // Sound may only start after a tap or a key press.
@@ -340,5 +380,5 @@ function send (msg) {
   if (window.ggnoreDesktop) window.ggnoreDesktop.send(msg)
 }
 
-// state, showResults and soundsPlayed are for tests.
-window.ggnore = { roll, get state () { return table.state }, showResults, soundsPlayed }
+// state, showResults, soundsPlayed and line are for tests.
+window.ggnore = { roll, get state () { return table.state }, showResults, soundsPlayed, get line () { return said.line } }
