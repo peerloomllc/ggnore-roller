@@ -2,7 +2,7 @@
 // buzz when the dice land.
 
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Linking, Platform, View } from 'react-native'
+import { BackHandler, Keyboard, Linking, Platform, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -44,10 +44,21 @@ function Roller () {
     return () => sub.remove()
   }, [])
 
+  // Back closes the open panel or steps back in the intro; the page says when
+  // there was nothing to close, and then the app leaves.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      web.current?.injectJavaScript('window.ReactNativeWebView.postMessage(JSON.stringify({ type: "back", handled: !!(window.ggnore && window.ggnore.back()) })); true')
+      return true
+    })
+    return () => sub.remove()
+  }, [])
+
   function onMessage (e) {
     let msg
     try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
     if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
+    if (msg.type === 'back') return msg.handled || BackHandler.exitApp()
     if (msg.type === 'tap') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -72,6 +83,8 @@ function Roller () {
         // web audio silent.
         mediaPlaybackRequiresUserAction={false}
         allowsInlineMediaPlayback
+        // The page leaves donation links out on iPhone.
+        injectedJavaScriptBeforeContentLoaded={`window.ggnorePlatform = ${JSON.stringify(Platform.OS)}; true`}
       />
     </View>
   )
