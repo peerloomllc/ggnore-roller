@@ -16,7 +16,8 @@ import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, tableById } from './looks.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
-import { speak, setVoices } from './voices.js'
+import { speak, setVoices, lineInfo } from './voices.js'
+import art from '../voices/show.jpg'
 import { settleMoments, startMoments } from './moments.js'
 import { odds } from '../odds/index.js'
 
@@ -43,6 +44,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .chips button.on { background: #2e6b45; box-shadow: 0 0 0 2px #f4f1e6 inset; }
   .chips i { width: 26px; height: 26px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
   .sheet h3 { margin: 0 0 8px; font-size: 14px; opacity: .8; font-weight: 600; }
+  #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 2; }
+  #said.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
+  #said b { display: block; font-size: 16px; }
+  #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .show-card { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; margin-bottom: 14px; }
+  .show-card img { width: 64px; height: 64px; border-radius: 10px; }
+  @media (prefers-reduced-motion: reduce) { #said { transition: none; } }
   #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; padding: 0 16px; z-index: 1; }
   #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(0,0,0,.6);
     padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); }
@@ -75,6 +84,7 @@ document.body.innerHTML = `
   <canvas id="table"></canvas>
   <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
   <button id="open-style" type="button">Settings</button>
+  <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
   <button id="open-odds" type="button">Odds</button>
   <div id="bottom">
     <form class="row" id="typed">
@@ -100,6 +110,8 @@ document.body.innerHTML = `
       <h3>Dice</h3><div class="chips" id="style-dice"></div>
       <h3>Table</h3><div class="chips" id="style-table"></div>
       <h3>Sound</h3><div class="chips"><button type="button" id="style-sound"></button><button type="button" id="style-voices"></button></div>
+      <h3>gg no re</h3>
+      <a class="show-card" href="https://ggnorecast.com" target="_blank" rel="noopener"><img id="show-art" alt="gg no re"><div>The voices are from gg no re, an RPG podcast. Tap a line while it plays to hear the episode.<br><b>ggnorecast.com</b></div></a>
     </div>
   </div>
   <div class="sheet" id="history">
@@ -112,7 +124,24 @@ let terms = []
 let history = []
 // What the voice lines need to know about recent rolls.
 const said = { first: true, rerolling: false, lastCrit: null, lastTotal: null, times: [], line: null }
-const talk = (moments, opts) => { const l = speak(moments, opts); if (l) said.line = l; return l }
+const talk = (moments, opts) => {
+  const id = speak(moments, opts)
+  if (id) caption(lineInfo(id))
+  return id
+}
+
+// While a line plays: the show art, the words and the episode, tap to open it.
+let captionTimer = 0
+function caption ({ text, title, url }) {
+  said.line = text
+  const c = $('said')
+  c.href = url
+  c.querySelector('b').textContent = text.startsWith('(') ? text : '\u201c' + text + '\u201d'
+  c.querySelector('span').textContent = 'gg no re \u00b7 ' + title
+  c.classList.add('show')
+  clearTimeout(captionTimer)
+  captionTimer = setTimeout(() => c.classList.remove('show'), 4000)
+}
 
 const table = createTable($('table'), {
   insets: () => ({ top: $('top').offsetHeight, bottom: $('bottom').offsetHeight }),
@@ -297,6 +326,16 @@ function close () {
 }
 $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
+$('said').querySelector('img').src = art
+$('show-art').src = art
+// Links open outside the app: the phone app opens them itself.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="https://"]')
+  if (!a || !window.ReactNativeWebView) return
+  e.preventDefault()
+  send({ type: 'open', url: a.href })
+})
+
 // Dice skin, table, dice sounds and voice lines, kept on this device.
 let style = { dice: 'classic', table: 'felt', sound: true, voices: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}

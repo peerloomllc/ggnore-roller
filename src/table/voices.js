@@ -6,6 +6,7 @@
 // and then, with a quiet gap after each line, so the lines stay fun.
 
 import data from 'voices-data'
+import episodes from '../voices/episodes.json'
 import { context, playBuffer } from './sounds.js'
 
 // id: [text, moments]
@@ -148,6 +149,12 @@ export function setVoices (on) {
 // For tests: the last line chosen.
 export let lastLine = null
 
+// What to show while a line plays: the words and the episode it is from.
+export function lineInfo (id) {
+  const [title, url] = episodes[id] || ['', '']
+  return { text: CLIPS[id][0], title, url }
+}
+
 function stop () {
   try { current && current.stop() } catch {}
   current = null
@@ -163,7 +170,7 @@ function draw (moment) {
 }
 
 // Try each moment in order; speak for the first whose chance comes up.
-// Returns the line spoken, or null.
+// Returns the id of the clip spoken, or null.
 export function speak (moments, { interrupt = false } = {}) {
   if (!enabled) return null
   const ctx = context()
@@ -177,7 +184,7 @@ export function speak (moments, { interrupt = false } = {}) {
     play(ctx, id)
     lastLineAt = performance.now()
     lastLine = CLIPS[id][0]
-    return lastLine
+    return id
   }
   return null
 }

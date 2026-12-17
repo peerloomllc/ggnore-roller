@@ -2,7 +2,7 @@
 // buzz when the dice land.
 
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Platform, View } from 'react-native'
+import { Keyboard, Linking, Platform, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -47,6 +47,7 @@ function Roller () {
   function onMessage (e) {
     let msg
     try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
+    if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
