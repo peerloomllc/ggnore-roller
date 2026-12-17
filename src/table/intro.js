@@ -1,0 +1,135 @@
+// First run: a welcome, five tour cards and a send-off, in the gg no re voice.
+// Shown once (remembered in localStorage); Settings can replay it.
+//   showIntro({ phone, talk, replay })
+//     phone   true in the phone app (shake to roll), false on desktop (space)
+//     talk    plays a voice line for a moment: 'hello' when the tour starts,
+//             'ready' when it ends
+//     replay  true from Settings; nothing is remembered then
+
+export const INTRO_KEY = 'ggnore.intro'
+
+export function introDone () {
+  try { return localStorage.getItem(INTRO_KEY) === '1' } catch { return true }
+}
+
+const svg = d => `<svg viewBox="0 0 48 48" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const D20 = '<path d="M24 5 40 14.5v19L24 43 8 33.5v-19z"/><path d="M24 14 33 30H15z"/><path d="M24 5v9M40 14.5 33 30M40 33.5 33 30M24 43l9-13M24 43l-9-13M8 33.5 15 30M8 14.5 15 30M8 14.5 24 14M40 14.5 24 14"/>'
+const PIC = {
+  dice: svg(D20),
+  roll: svg('<g transform="rotate(-14 24 24)">' + D20 + '</g><path d="M3 18h5M2 25h6M4 32h4"/>'),
+  odds: svg('<path d="M8 40V22M18 40V10M28 40V26M38 40V16M4 40h40"/>'),
+  saved: svg('<path d="M14 6h20v36l-10-8-10 8z"/>'),
+  voices: svg('<path d="M8 10h32v20H22l-9 8v-8H8z"/><path d="M16 20h.01M24 20h.01M32 20h.01" stroke-width="4"/>')
+}
+
+const cards = phone => [
+  { pic: 'dice', title: 'Grab some dice', body: 'Tap d4 through d% to add dice, or type a roll like 2d6+3. It does the math, so no counting on your fingers.' },
+  { pic: 'roll', title: 'Roll ’em', body: (phone ? 'Tap the table, hit the arrow or shake your phone.' : 'Click the table, hit the arrow or press space.') + ' Tap one die to reroll just that one. We saw that.' },
+  { pic: 'odds', title: 'Know how doomed you are', body: 'The chart button shows your exact odds before you roll. Knowledge is power. Usually not enough power.' },
+  { pic: 'saved', title: 'Keep the receipts', body: 'Bookmark the rolls you use a lot. History keeps every roll this session, for when someone says that didn’t happen.' },
+  { pic: 'voices', title: 'Unsolicited commentary', body: 'Nat 20s, nat 1s and other big moments get a line from the gg no re crew. Too much? Turn the fun dial down to 0 in Settings. We won’t be offended. Much.' }
+]
+
+const CSS = `
+  #intro { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #0b0b0b; color: #f4f1e6;
+    padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px); box-sizing: border-box; text-align: center; }
+  #intro .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  #intro .mark { font: 900 64px/1 system-ui, sans-serif; letter-spacing: -2px; }
+  #intro .mark .g { color: #1fb31f; }
+  #intro .mark small { display: block; font-size: 18px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; opacity: .6; margin-top: 6px; }
+  #intro h1 { font-size: 28px; margin: 8px 0 0; }
+  #intro h2 { font-size: 24px; margin: 0; }
+  #intro p { margin: 0; max-width: 360px; font-size: 16px; line-height: 1.45; opacity: .8; }
+  #intro .pic { width: 104px; height: 104px; border-radius: 52px; display: grid; place-items: center; background: rgba(224,184,79,.14); color: #e0b84f; }
+  #intro .foot { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #intro .pair { display: flex; gap: 12px; width: 100%; max-width: 360px; }
+  #intro .pair button, #intro .one { flex: 1 1 0; height: 48px; font-size: 16px; }
+  #intro .one { width: 100%; max-width: 360px; flex: none; }
+  #intro .go { background: #e0b84f; color: #1b1405; }
+  #intro .plain { background: none; height: 36px; opacity: .65; font-weight: 600; }
+  #intro .dots { display: flex; gap: 6px; }
+  #intro .dots span { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); transition: width .3s, background .3s; }
+  #intro .dots span.on { width: 22px; background: #e0b84f; }
+  #intro .rise { animation: intro-rise .45s ease both; }
+  #intro .d1 { animation-delay: .06s; } #intro .d2 { animation-delay: .12s; } #intro .d3 { animation-delay: .18s; }
+  @keyframes intro-rise { from { opacity: 0; transform: translateY(14px); } }
+  #intro .spin { animation: intro-spin 1.1s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes intro-spin { from { opacity: 0; transform: rotate(-200deg) scale(.4); } }
+  @media (prefers-reduced-motion: reduce) { #intro .rise, #intro .spin { animation: none; } #intro .dots span { transition: none; } }
+`
+
+export function showIntro ({ phone, talk, replay = false }) {
+  if (!document.getElementById('intro-css')) {
+    const style = document.createElement('style')
+    style.id = 'intro-css'
+    style.textContent = CSS
+    document.head.appendChild(style)
+  }
+  const list = cards(phone)
+  const box = document.createElement('div')
+  box.id = 'intro'
+  box.setAttribute('role', 'dialog')
+  box.setAttribute('aria-modal', 'true')
+  box.setAttribute('aria-label', 'Welcome to GGNORE Roller')
+  document.body.appendChild(box)
+  let card = -1 // -1 is the welcome
+
+  const finish = (spoken) => {
+    if (!replay) try { localStorage.setItem(INTRO_KEY, '1') } catch {}
+    box.remove()
+    if (spoken) setTimeout(() => talk(['ready']), 200)
+  }
+  const go = (n) => {
+    if (card === -1 && n === 0) setTimeout(() => talk(['hello']), 250)
+    card = n
+    draw()
+  }
+
+  function draw () {
+    if (card === -1) {
+      box.innerHTML = `
+        <div class="body">
+          <div class="mark spin"><span class="g">gg</span>no<span class="g">re</span><small>Roller</small></div>
+          <h1 class="rise d1">Roll for initiative.</h1>
+          <p class="rise d2">A dice roller for people who blame the dice. Quick tour before someone asks what your AC is?</p>
+        </div>
+        <div class="foot">
+          <button type="button" class="one go" data-act="next">Show me</button>
+          <button type="button" class="plain" data-act="skip">Skip, I know dice</button>
+        </div>`
+    } else {
+      const c = list[card]
+      const last = card === list.length - 1
+      box.innerHTML = `
+        <div class="body" aria-live="polite">
+          <div class="pic rise">${PIC[c.pic]}</div>
+          <h2 class="rise d1"></h2>
+          <p class="rise d2"></p>
+        </div>
+        <div class="foot">
+          <div class="dots" aria-label="Card ${card + 1} of ${list.length}">${list.map((_, k) => `<span class="${k === card ? 'on' : ''}"></span>`).join('')}</div>
+          <div class="pair">
+            <button type="button" data-act="back">Back</button>
+            <button type="button" class="go" data-act="next">${last ? 'Let’s roll' : 'Next'}</button>
+          </div>
+          <button type="button" class="plain" data-act="skip" style="visibility: ${last ? 'hidden' : 'visible'}">Skip</button>
+        </div>`
+      box.querySelector('h2').textContent = c.title
+      box.querySelector('p').textContent = c.body
+    }
+    box.querySelector('[data-act=next]').focus({ preventScroll: true })
+  }
+
+  box.addEventListener('click', (e) => {
+    const act = e.target.closest('button')?.dataset.act
+    if (act === 'next') card === list.length - 1 ? finish(true) : go(card + 1)
+    else if (act === 'back') go(card - 1)
+    else if (act === 'skip') finish(false)
+  })
+  box.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') finish(false)
+    else if (e.key === 'ArrowRight') box.querySelector('[data-act=next]').click()
+    else if (e.key === 'ArrowLeft' && card >= 0) go(card - 1)
+  })
+  draw()
+}
