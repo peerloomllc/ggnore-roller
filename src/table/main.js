@@ -44,8 +44,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .chips button.on { background: #2e6b45; box-shadow: 0 0 0 2px #f4f1e6 inset; }
   .chips i { width: 26px; height: 26px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
   .sheet h3 { margin: 0 0 8px; font-size: 14px; opacity: .8; font-weight: 600; }
-  #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 2; }
-  #said.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
+  #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
   #said b { display: block; font-size: 16px; }
   #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
