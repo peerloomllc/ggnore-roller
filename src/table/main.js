@@ -14,7 +14,7 @@ import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
-import { SKINS, TABLES, tableById } from './looks.js'
+import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, lineInfo } from './voices.js'
 import art from '../voices/show.jpg'
@@ -44,6 +44,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .chips button.on { background: #2e6b45; box-shadow: 0 0 0 2px #f4f1e6 inset; }
   .chips i { width: 26px; height: 26px; border-radius: 8px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
   .sheet h3 { margin: 0 0 8px; font-size: 14px; opacity: .8; font-weight: 600; }
+  .sec { border-top: 1px solid rgba(255,255,255,.1); }
+  .sec > button { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 4px; background: none; border-radius: 0; font-size: 16px; }
+  .sec > button b { font-weight: 600; }
+  .sec > button span { margin-left: auto; opacity: .65; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sec > button::after { content: ''; flex: none; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin: -4px 6px 0 4px; opacity: .7; transition: transform .25s ease; }
+  .sec.open > button::after { transform: rotate(225deg); margin-top: 4px; }
+  .sec > div { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s ease; }
+  .sec.open > div { grid-template-rows: 1fr; }
+  .sec > div > div { overflow: hidden; visibility: hidden; transition: visibility .28s; }
+  .sec.open > div > div { visibility: visible; }
+  .sec > div > div > :first-child { margin-top: 4px; }
+  .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; padding: 0 4px; font-size: 15px; }
+  .switch i { position: relative; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); transition: background .2s; flex: none; }
+  .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f4f1e6; transition: transform .2s; }
+  .switch[aria-checked=true] i { background: #2e8b57; }
+  .switch[aria-checked=true] i::after { transform: translateX(18px); }
+  @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
   #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
   #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
@@ -107,11 +124,19 @@ document.body.innerHTML = `
   <div class="sheet" id="style">
     <h2>Settings <button class="wide" data-close>Close</button></h2>
     <div class="list">
-      <h3>Dice</h3><div class="chips" id="style-dice"></div>
-      <h3>Table</h3><div class="chips" id="style-table"></div>
-      <h3>Sound</h3><div class="chips"><button type="button" id="style-sound"></button><button type="button" id="style-voices"></button></div>
-      <h3>gg no re</h3>
-      <a class="show-card" href="https://ggnorecast.com" target="_blank" rel="noopener"><img id="show-art" alt="gg no re"><div>The voices are from gg no re, an RPG podcast. Tap a line while it plays to hear the episode.<br><b>ggnorecast.com</b></div></a>
+      <div class="sec" id="sec-dice"><button type="button" aria-expanded="false" aria-controls="body-dice"><b>Dice</b><span id="sum-dice"></span></button>
+        <div id="body-dice"><div><div class="chips" id="style-dice"></div></div></div></div>
+      <div class="sec" id="sec-table"><button type="button" aria-expanded="false" aria-controls="body-table"><b>Table</b><span id="sum-table"></span></button>
+        <div id="body-table"><div><div class="chips" id="style-table"></div></div></div></div>
+      <div class="sec" id="sec-sound"><button type="button" aria-expanded="false" aria-controls="body-sound"><b>Sound</b><span id="sum-sound"></span></button>
+        <div id="body-sound"><div>
+          <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
+          <button type="button" class="switch" role="switch" id="style-voices">gg no re voices<i></i></button>
+        </div></div></div>
+      <div class="sec" id="sec-show"><button type="button" aria-expanded="false" aria-controls="body-show"><b>gg no re</b><span>About the voices</span></button>
+        <div id="body-show"><div>
+          <a class="show-card" href="https://ggnorecast.com" target="_blank" rel="noopener"><img id="show-art" alt="gg no re"><div>The voices are from gg no re, an RPG podcast. Tap a line while it plays to hear the episode.<br><b>ggnorecast.com</b></div></a>
+        </div></div></div>
     </div>
   </div>
   <div class="sheet" id="history">
@@ -347,10 +372,25 @@ function applyStyle () {
   try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)) } catch {}
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
-  $('style-sound').textContent = style.sound ? 'Dice sounds on' : 'Dice sounds off'
-  $('style-sound').classList.toggle('on', style.sound)
-  $('style-voices').textContent = style.voices ? 'gg no re voices on' : 'gg no re voices off'
-  $('style-voices').classList.toggle('on', style.voices)
+  $('style-sound').setAttribute('aria-checked', style.sound)
+  $('style-voices').setAttribute('aria-checked', style.voices)
+  $('sum-dice').textContent = skinById(style.dice).name
+  $('sum-table').textContent = tableById(style.table).name
+  $('sum-sound').textContent = style.sound && style.voices ? 'Dice and voices' : style.sound ? 'Dice only' : style.voices ? 'Voices only' : 'Off'
+}
+
+// Settings sections fold open one at a time.
+for (const sec of document.querySelectorAll('.sec')) {
+  const head = sec.querySelector('button')
+  head.onclick = () => {
+    const opening = !sec.classList.contains('open')
+    for (const other of document.querySelectorAll('.sec')) {
+      other.classList.remove('open')
+      other.querySelector('button').setAttribute('aria-expanded', 'false')
+    }
+    sec.classList.toggle('open', opening)
+    head.setAttribute('aria-expanded', String(opening))
+  }
 }
 
 function chip (box, id, name, swatch, onPick) {
