@@ -2,7 +2,8 @@
 
 Working name. A phone dice roller for tabletop RPG players with real 3D dice, the
 odds behind every roll and theme packs from the gg no re podcast
-(https://ggnorecast.com/). Standalone app, no accounts and no sharing in v1.
+(https://ggnorecast.com/). Standalone app for phones (iPhone and Android) and desktop (Mac, Windows and
+Linux), no accounts and no sharing in v1.
 
 Idea from a chat with Phronemon on 2026-12-16: there is no good dice roller that
 also does AnyDice-style odds and graphs, and having both in one app with fun
@@ -99,6 +100,8 @@ Same base as the other PeerLoom apps, so the release scripts and store setup
 carry over:
 
 - Expo React Native app for iPhone and Android.
+- Electron app for Mac, Windows and Linux, showing the same dice table page.
+  Click or press the space bar to roll.
 - The dice table runs in a 3D web view (three.js for the graphics, a physics
   library such as cannon-es or Rapier for the bouncing).
 - The phone's motion sensor detects a shake.
@@ -120,5 +123,4 @@ carry over:
 - Name. "GGNORE Roller" only works with Daniel's blessing; otherwise pick our own.
 - Free, paid or free with paid packs? Phronemon thinks it could make money.
 - Does Daniel want a say in which clips go in?
-- Desktop version later?
 - Shared table rolls (everyone sees each roll) as a later P2P feature?

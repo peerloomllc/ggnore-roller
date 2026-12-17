@@ -1,0 +1,63 @@
+// Phone app: the dice table page in a web view, plus shake to roll and a
+// buzz when the dice land.
+
+import { useEffect, useRef } from 'react'
+import { View } from 'react-native'
+import { WebView } from 'react-native-webview'
+import { StatusBar } from 'expo-status-bar'
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Accelerometer } from 'expo-sensors'
+import * as Haptics from 'expo-haptics'
+import html from './table-html'
+
+// Total force in g that counts as a shake, and the quiet time after one.
+const SHAKE_G = 1.8
+const SHAKE_GAP_MS = 1200
+
+export default function App () {
+  return <SafeAreaProvider><Roller /></SafeAreaProvider>
+}
+
+function Roller () {
+  const web = useRef(null)
+  // Keep the page clear of the status bar and the gesture bar.
+  const insets = useSafeAreaInsets()
+
+  useEffect(() => {
+    let lastShake = 0
+    Accelerometer.setUpdateInterval(60)
+    const sub = Accelerometer.addListener(({ x, y, z }) => {
+      const now = Date.now()
+      if (Math.sqrt(x * x + y * y + z * z) < SHAKE_G || now - lastShake < SHAKE_GAP_MS) return
+      lastShake = now
+      web.current?.injectJavaScript('window.ggnore && window.ggnore.roll(); true')
+    })
+    return () => sub.remove()
+  }, [])
+
+  function onMessage (e) {
+    let msg
+    try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
+    if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    else if (msg.type === 'result') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#10251a', paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <StatusBar style='light' />
+      <WebView
+        ref={web}
+        source={{ html, baseUrl: '' }}
+        originWhitelist={['*']}
+        onMessage={onMessage}
+        style={{ flex: 1, backgroundColor: '#10251a' }}
+        scrollEnabled={false}
+        bounces={false}
+        overScrollMode='never'
+        setSupportMultipleWindows={false}
+      />
+    </View>
+  )
+}

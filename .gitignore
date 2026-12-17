@@ -12,3 +12,8 @@ research/clips/
 research/transcripts/
 research/.venv/
 research/.ldpath
+assets/table.html
+app/table-html.js
+android/
+ios/
+.expo/

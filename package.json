@@ -3,11 +3,43 @@
   "version": "0.0.1",
   "private": true,
   "description": "3D dice roller with exact odds and gg no re podcast theme packs.",
-  "type": "module",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "build:table": "node scripts/build-table.mjs",
+    "android": "npm run build:table && expo run:android",
+    "ios": "npm run build:table && expo run:ios",
+    "desktop": "npm run build:table && electron desktop/main.cjs",
+    "smoke:desktop": "npm run build:table && electron scripts/smoke-desktop.cjs"
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "expo": "~54.0.10",
+    "expo-haptics": "~15.0.8",
+    "expo-sensors": "~15.0.8",
+    "expo-status-bar": "~3.0.9",
+    "react": "^19.1.0",
+    "react-native": "^0.81.5",
+    "react-native-safe-area-context": "~5.6.0",
+    "react-native-webview": "13.15.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "babel-preset-expo": "^54.0.11",
+    "electron": "^45.8.0",
+    "esbuild": "^0.28.2"
+  },
+  "main": "index.js",
+  "overrides": {
+    "@babel/core": "7.29.7",
+    "@babel/parser": "7.29.7",
+    "@babel/traverse": "7.29.7",
+    "@babel/types": "7.29.7",
+    "@babel/generator": "7.29.7",
+    "@babel/template": "7.29.7",
+    "@babel/helpers": "7.29.7",
+    "@babel/code-frame": "7.29.7"
   }
 }
