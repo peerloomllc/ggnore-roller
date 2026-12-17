@@ -17,11 +17,16 @@
     "android": {
       "package": "com.peerloom.ggnoreroller",
       "versionCode": 1,
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0b0b0b"
+      }
     },
     "plugins": [
       "./plugins/with-android-debug-standalone.cjs",
       "./plugins/with-ios-scene-lifecycle.cjs"
-    ]
+    ],
+    "icon": "./assets/icon.png"
   }
 }
