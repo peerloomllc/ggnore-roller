@@ -18,6 +18,7 @@
       "package": "com.peerloom.ggnoreroller",
       "versionCode": 1000000,
       "softwareKeyboardLayoutMode": "resize",
+      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b0b0b"
