@@ -1,8 +1,8 @@
 // Phone app: the dice table page in a web view, plus shake to roll and a
 // buzz when the dice land.
 
-import { useEffect, useRef } from 'react'
-import { View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Keyboard, Platform, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -22,6 +22,15 @@ function Roller () {
   const web = useRef(null)
   // Keep the page clear of the status bar and the gesture bar.
   const insets = useSafeAreaInsets()
+  // Android draws the app under the keyboard, so make room for it here.
+  const [keyboard, setKeyboard] = useState(0)
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return
+    const show = Keyboard.addListener('keyboardDidShow', e => setKeyboard(e.endCoordinates.height))
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0))
+    return () => { show.remove(); hide.remove() }
+  }, [])
 
   useEffect(() => {
     let lastShake = 0
@@ -45,11 +54,11 @@ function Roller () {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#10251a', paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <View style={{ flex: 1, backgroundColor: '#10251a', paddingTop: insets.top, paddingBottom: keyboard + insets.bottom }}>
       <StatusBar style='light' />
       <WebView
         ref={web}
-        source={{ html, baseUrl: '' }}
+        source={{ html, baseUrl: 'https://ggnore-roller.local/' }}
         originWhitelist={['*']}
         onMessage={onMessage}
         style={{ flex: 1, backgroundColor: '#10251a' }}

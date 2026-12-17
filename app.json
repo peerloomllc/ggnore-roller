@@ -16,7 +16,8 @@
     },
     "android": {
       "package": "com.peerloom.ggnoreroller",
-      "versionCode": 1
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
       "./plugins/with-android-debug-standalone.cjs",

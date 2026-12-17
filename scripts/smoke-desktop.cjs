@@ -1,6 +1,7 @@
-// Desktop check: open the dice table in an offscreen Electron window, add a d20
-// and a d6, and wait for the total. Exits non-zero if no total comes back.
-// Run with: npx electron scripts/smoke-desktop.cjs
+// Desktop check: open the dice table in an offscreen Electron window, roll
+// from the tray, type a roll, then open the history. Exits non-zero if any
+// step does not give the total it shows.
+// Run with: npm run smoke:desktop
 
 const { app, BrowserWindow } = require('electron')
 const path = require('node:path')
@@ -8,16 +9,33 @@ const path = require('node:path')
 app.whenReady().then(async () => {
   const win = new BrowserWindow({ width: 900, height: 760, show: false, webPreferences: { offscreen: true, backgroundThrottling: false } })
   await win.loadFile(path.join(__dirname, '..', 'assets', 'table.html'))
-  const result = await win.webContents.executeJavaScript(`new Promise(resolve => {
+  const run = (js) => win.webContents.executeJavaScript(js)
+  const waitResult = (action) => run(`new Promise(resolve => {
     window.ggnoreDesktop = { send: m => { if (m.type === 'result') resolve(m) } }
-    const b = [...document.querySelectorAll('#tray button')]
-    b.find(x => x.textContent === 'd20').click()
-    b.find(x => x.textContent === 'd6').click()
+    ${action}
     setTimeout(() => resolve(null), 20000)
   })`)
-  if (!result) { console.log('FAIL: no result within 20 s'); app.exit(1); return }
-  const shown = await win.webContents.executeJavaScript("document.getElementById('total').textContent")
-  const ok = result.dice.length === 2 && String(result.total) === shown
-  console.log((ok ? 'PASS: ' : 'FAIL: ') + result.text + ' = ' + result.total + ', shown ' + shown)
-  app.exit(ok ? 0 : 1)
+  let failed = false
+  const check = async (name, result, wantRoll) => {
+    const shown = await run("document.getElementById('total').textContent")
+    const ok = result && String(result.total) === shown && result.roll === wantRoll
+    if (!ok) failed = true
+    console.log((ok ? 'PASS ' : 'FAIL ') + name + ': ' + (result ? result.roll + ' -> ' + result.text + ' = ' + result.total + ', shown ' + shown : 'no result in 20 s'))
+  }
+  try {
+    await check('tray', await waitResult(`
+      const b = [...document.querySelectorAll('#tray button')]
+      b.find(x => x.textContent === 'd20').click()
+      b.find(x => x.textContent === 'd6').click()`), 'd20 + d6')
+    await check('typed', await waitResult(`
+      document.getElementById('type').value = '4d6 drop lowest + 2'
+      document.getElementById('typed').requestSubmit()`), '4d6 drop lowest + 2')
+    const rows = await run("document.getElementById('open-history').click(); document.querySelectorAll('#history-list .item').length")
+    if (rows !== 2) failed = true
+    console.log((rows === 2 ? 'PASS' : 'FAIL') + ' history: ' + rows + ' rolls listed')
+  } catch (err) {
+    failed = true
+    console.log('FAIL: ' + err.message)
+  }
+  app.exit(failed ? 1 : 0)
 })
