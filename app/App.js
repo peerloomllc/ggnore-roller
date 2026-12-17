@@ -48,6 +48,7 @@ function Roller () {
     let msg
     try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
     if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
+    if (msg.type === 'tap') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
