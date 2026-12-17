@@ -68,3 +68,17 @@ export function hit (speed, withDie, surface) {
     osc.stop(t + s.decay)
   }
 }
+
+// The shared audio context (null until the first tap), for voice lines.
+export const context = () => ctx
+
+// Play a decoded clip; returns the source so it can be stopped.
+export function playBuffer (buffer, volume) {
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  const gain = ctx.createGain()
+  gain.gain.value = volume
+  src.connect(gain).connect(ctx.destination)
+  src.start()
+  return src
+}
