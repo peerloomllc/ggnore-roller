@@ -27,6 +27,7 @@ fs.mkdirSync(path.join(stage, 'desktop'), { recursive: true })
 fs.mkdirSync(path.join(stage, 'assets'))
 fs.copyFileSync(path.join(root, 'desktop/main.cjs'), path.join(stage, 'desktop/main.cjs'))
 fs.copyFileSync(path.join(root, 'assets/table.html'), path.join(stage, 'assets/table.html'))
+for (const f of ['LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt']) fs.copyFileSync(path.join(root, f), path.join(stage, f))
 fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({
   name: 'ggnore-roller',
   productName: 'GGNORE Roller',
@@ -45,7 +46,7 @@ const config = {
   copyright: 'Copyright 2026 PeerLoom LLC',
   electronVersion: electron,
   directories: { output: path.join(root, 'desktop/dist'), buildResources: path.join(root, 'desktop/build') },
-  files: ['desktop/main.cjs', 'assets/table.html', 'package.json'],
+  files: ['desktop/main.cjs', 'assets/table.html', 'package.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt'],
   icon: path.join(root, 'desktop/build/icon.png'),
   artifactName: 'GGNORE-Roller-${version}-${os}-${arch}.${ext}',
   linux: { category: 'Game', executableName: 'ggnore-roller', synopsis: 'Dice roller with gg no re voice lines', syncDesktopName: true },
