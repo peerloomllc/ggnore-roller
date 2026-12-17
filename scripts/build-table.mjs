@@ -28,7 +28,8 @@ const result = await build({
   write: false,
   legalComments: 'none',
   plugins: [voices],
-  loader: { '.jpg': 'dataurl' }
+  loader: { '.jpg': 'dataurl' },
+  define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) }
 })
 const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>')
 const html = `<!DOCTYPE html>

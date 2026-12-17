@@ -72,6 +72,8 @@ function Roller () {
         // web audio silent.
         mediaPlaybackRequiresUserAction={false}
         allowsInlineMediaPlayback
+        // The page leaves donation links out on iPhone.
+        injectedJavaScriptBeforeContentLoaded={`window.ggnorePlatform = ${JSON.stringify(Platform.OS)}; true`}
       />
     </View>
   )

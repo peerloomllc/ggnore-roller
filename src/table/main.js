@@ -35,6 +35,7 @@ const ICON = {
 }
 const SAVED_KEY = 'ggnore.saved'
 const STYLE_KEY = 'ggnore.style'
+const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : ''
 
 document.head.insertAdjacentHTML('beforeend', `<style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #10251a; font-family: system-ui, sans-serif;
@@ -77,9 +78,21 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
   #said b { display: block; font-size: 16px; }
   #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .show-card { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; margin-bottom: 14px; }
-  .show-card img { width: 64px; height: 64px; border-radius: 10px; }
-  #replay-intro { width: 100%; margin-bottom: 14px; }
+  .sec > button.go::after { transform: rotate(-45deg); margin-top: 0; }
+  #about { max-height: 92%; }
+  #about .list { text-align: center; }
+  #about .head { margin: 2px 0 14px; }
+  #about .head img { width: 96px; height: 96px; border-radius: 20px; }
+  #about .name { font: 900 22px system-ui, sans-serif; margin-top: 8px; }
+  #about .name i { font-style: normal; color: #1fb31f; }
+  #about .ver { font-size: 13px; opacity: .6; }
+  #about h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; text-align: left; }
+  #about p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; opacity: .85; text-align: left; }
+  .pair { display: flex; gap: 10px; margin-bottom: 16px; }
+  .pair > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+  a.btn { height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: #fff; font: 600 14px system-ui, sans-serif; text-decoration: none; }
+  a.btn:active { background: rgba(255,255,255,.2); }
+  a.btn.gold { background: #e0b84f; color: #1b1405; }
   @media (prefers-reduced-motion: reduce) { #said { transition: none; } }
   #open-odds { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 1; }
   #bottom { position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); background: rgba(10,16,13,.78);
@@ -156,11 +169,23 @@ document.body.innerHTML = `
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
           <button type="button" class="switch" role="switch" id="style-voices">gg no re voices<i></i></button>
         </div></div></div>
-      <div class="sec" id="sec-show"><button type="button" aria-expanded="false" aria-controls="body-show"><b>gg no re</b><span>About the voices</span></button>
-        <div id="body-show"><div>
-          <a class="show-card" href="https://ggnorecast.com" target="_blank" rel="noopener"><img id="show-art" alt="gg no re"><div>The voices are from gg no re, an RPG podcast. Tap a line while it plays to hear the episode.<br><b>ggnorecast.com</b></div></a>
-          <button type="button" class="wide" id="replay-intro">Replay the intro</button>
-        </div></div></div>
+      <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
+    </div>
+  </div>
+  <div class="sheet" id="about">
+    <h2>About <button class="wide" data-close>Close</button></h2>
+    <div class="list">
+      <div class="head"><img id="show-art" alt="gg no re"><div class="name"><i>gg</i>no<i>re</i> Roller</div><div class="ver">Version ${VERSION}</div></div>
+      <h3>The show</h3>
+      <p>gg no re is an RPG podcast: a group of friends, a pile of dice and 160+ episodes of plans going sideways. Every voice in this app is from the show. Tap a line while it plays to hear its episode.</p>
+      <div class="pair"><a class="btn" href="https://ggnorecast.com" target="_blank" rel="noopener">Listen</a><a class="btn" href="https://ggnorecast.com/contact/" target="_blank" rel="noopener">Contact the show</a></div>
+      <div id="support">
+        <h3>Support the show</h3>
+        <p>They do it because they like to, not because they need to. If you want to chip in, do it because you want to.</p>
+        <div class="pair"><a class="btn gold" href="https://ggnorecast.com/support/" target="_blank" rel="noopener">PayPal or Venmo</a><a class="btn gold" href="https://fountain.fm/show/zdPrsM3xGJ1sZTh3qhtX" target="_blank" rel="noopener">Bitcoin</a></div>
+      </div>
+      <h3>The app</h3>
+      <div class="pair"><button type="button" id="replay-intro">Replay the intro</button><a class="btn" href="https://peerloomllc.com" target="_blank" rel="noopener">Made by PeerLoom</a></div>
     </div>
   </div>
   <div class="sheet" id="history">
@@ -366,7 +391,7 @@ function open (id) {
   if (id === 'saved') {
     $('save-roll').value = terms.length ? notation(terms) : ''
     showSaved()
-  } else {
+  } else if (id === 'history') {
     showHistory()
   }
   $(id).classList.add('open')
@@ -477,6 +502,10 @@ window.dispatchEvent(new Event('resize'))
 
 const intro = (replay) => showIntro({ phone: !!window.ReactNativeWebView, talk: (m) => talk(m), replay })
 $('replay-intro').onclick = () => { close(); intro(true) }
+$('open-about').onclick = () => open('about')
+// Donation links are left out on iPhone (App Store guideline 3.1.1), as in the
+// other PeerLoom apps.
+if (window.ggnorePlatform === 'ios') $('support').remove()
 if (!introDone()) intro(false)
 
 // iPhone: the keyboard covers the page instead of shrinking it, so lift the
