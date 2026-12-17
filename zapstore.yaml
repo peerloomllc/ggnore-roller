@@ -1,0 +1,40 @@
+repository: https://github.com/peerloomllc/ggnore-roller
+
+name: GGNORE Roller
+summary: 3D dice roller for D&D and tabletop RPGs, with the odds behind every roll
+description: |
+  Real 3D dice for D&D and other tabletop RPGs, with the exact odds behind
+  every roll and commentary from the gg no re podcast crew. Blame the dice,
+  not us.
+
+  Features:
+  - d4, d6, d8, d10, d12, d20 and d% that bounce, collide and settle
+  - Type a roll: 2d6+3, d20 advantage, 4d6 drop lowest, 4d6kh3
+  - Shake to roll, or tap one die to reroll just that die
+  - The exact odds of every total, as a graph
+  - Saved rolls and roll history
+  - Voice lines from the gg no re podcast on natural 20s and natural 1s
+  - 8 dice looks and 9 tables, including battle maps
+  - No account, no ads, no tracking; works offline
+
+tags:
+  - dice
+  - rpg
+  - dnd
+  - tabletop
+  - games
+  - nostr
+
+license: MIT
+website: https://peerloomllc.com/ggnore-roller/
+
+images:
+  - metadata/zapstore/01-scene-1.webp
+  - metadata/zapstore/02-scene-2.webp
+  - metadata/zapstore/03-scene-3.webp
+  - metadata/zapstore/04-scene-4.webp
+  - metadata/zapstore/05-scene-5.webp
+  - metadata/zapstore/06-scene-6.webp
+
+metadata_sources:
+  - github

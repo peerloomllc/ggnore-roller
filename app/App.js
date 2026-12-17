@@ -2,7 +2,7 @@
 // buzz when the dice land.
 
 import { useEffect, useRef, useState } from 'react'
-import { BackHandler, Keyboard, Linking, Platform, View } from 'react-native'
+import { BackHandler, Keyboard, Linking, Platform, Settings, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -54,6 +54,26 @@ function Roller () {
     return () => sub.remove()
   }, [])
 
+  // Screenshot mode: a ggnoreroller://scene/N link (Android,
+  // scripts/android-screenshots.sh) or a -ggnoreScene N launch argument
+  // (iPhone Simulator, scripts/ios-screenshots.sh, where a link asks first)
+  // shows store screenshot scene N.
+  const loaded = useRef(false)
+  const scene = useRef(0)
+  const showScene = () => {
+    if (loaded.current && scene.current) web.current?.injectJavaScript(`window.ggnore && window.ggnore.scene(${scene.current}); true`)
+  }
+  useEffect(() => {
+    const take = (url) => {
+      const m = /^ggnoreroller:\/\/scene\/(\d+)/.exec(url || '')
+      if (m) { scene.current = Number(m[1]); showScene() }
+    }
+    if (Platform.OS === 'ios' && Settings.get('ggnoreScene')) take('ggnoreroller://scene/' + Settings.get('ggnoreScene'))
+    Linking.getInitialURL().then(take)
+    const sub = Linking.addEventListener('url', e => take(e.url))
+    return () => sub.remove()
+  }, [])
+
   function onMessage (e) {
     let msg
     try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
@@ -74,6 +94,7 @@ function Roller () {
         source={{ html, baseUrl: 'https://ggnore-roller.local/' }}
         originWhitelist={['*']}
         onMessage={onMessage}
+        onLoadEnd={() => { loaded.current = true; showScene() }}
         style={{ flex: 1, backgroundColor: '#10251a' }}
         scrollEnabled={false}
         bounces={false}
