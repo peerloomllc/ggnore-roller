@@ -196,9 +196,13 @@ document.body.innerHTML = `
 const $ = id => document.getElementById(id)
 let terms = []
 let history = []
+// Screenshot mode (see scene() below): on, and what to do once the dice stop.
+let staged = false
+let staging = null
 // What the voice lines need to know about recent rolls.
 const said = { first: true, rerolling: false, lastCrit: null, lastTotal: null, times: [], line: null }
 const talk = (moments, opts) => {
+  if (staged) return null // screenshot mode shows only its own captions
   const id = speak(moments, opts)
   if (id) caption(lineInfo(id))
   return id
@@ -214,7 +218,7 @@ function caption ({ text, title, url }) {
   c.querySelector('span').textContent = 'gg no re \u00b7 ' + title
   c.classList.add('show')
   clearTimeout(captionTimer)
-  captionTimer = setTimeout(() => c.classList.remove('show'), 4000)
+  if (!staged) captionTimer = setTimeout(() => c.classList.remove('show'), 4000)
 }
 
 const table = createTable($('table'), {
@@ -248,7 +252,7 @@ const table = createTable($('table'), {
     $('total').textContent = r.total
     $('total').className = r.crit || ''
     $('text').textContent = diceFor(terms).length > 1 || terms.length > 1 ? r.text : ''
-    hint(history.length ? '' : 'Tap the table to roll again, or one die to reroll it')
+    hint(history.length || staged ? '' : 'Tap the table to roll again, or one die to reroll it')
     showResults(dice, r.crit)
     history.unshift({ roll, total: r.total, text: r.text })
     history = history.slice(0, 100)
@@ -267,6 +271,7 @@ const table = createTable($('table'), {
     }), { interrupt: !!r.crit })
     said.lastCrit = r.crit
     said.lastTotal = r.total
+    if (staging) { const then = staging; staging = null; then() }
   }
 })
 
@@ -323,6 +328,7 @@ $('typed').onsubmit = (e) => {
 
 // Saved rolls stay on this device.
 function loadSaved () {
+  if (staged) return CANNED_SAVED
   try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || [] } catch { return [] }
 }
 function storeSaved (list) {
@@ -424,7 +430,7 @@ function applyStyle () {
   table.setStyle(style)
   setSound(style.sound)
   setVoices(style.voices)
-  try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)) } catch {}
+  if (!staged) try { localStorage.setItem(STYLE_KEY, JSON.stringify(style)) } catch {}
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
@@ -542,4 +548,40 @@ function back () {
   return true
 }
 
-window.ggnore = { roll, back, get state () { return table.state }, showResults, soundsPlayed, get line () { return said.line } }
+// Screenshot mode, for the store screenshots: the apps open scene N from a
+// ggnoreroller://scene/N link (scripts/android-screenshots.sh and
+// ios-screenshots.sh). Each scene sets the looks, rolls with the dice landing
+// on set values and opens a panel. Nothing is saved.
+const CANNED_SAVED = [
+  { name: 'Longsword', roll: 'd20+5' },
+  { name: 'Sneak attack', roll: '3d6+4' },
+  { name: 'Fireball', roll: '8d6' },
+  { name: 'Healing potion', roll: '2d4+2' },
+  { name: 'New character stats', roll: '4d6 drop lowest' }
+]
+const SCENES = {
+  1: { dice: 'classic', table: 'leather', roll: 'd20', faces: [20], line: 'c057' },
+  2: { dice: 'ruby', table: 'hexes', roll: '4d6 drop lowest', faces: [6, 5, 2, 6] },
+  3: { dice: 'sapphire', table: 'leather', roll: 'd20 advantage', faces: [17, 6], then: () => openOdds('d20 advantage') },
+  4: { dice: 'gold', table: 'pine', roll: '2d6+3', faces: [4, 6], then: () => { $('open-style').click(); $('sec-dice').querySelector('button').click() } },
+  5: { dice: 'obsidian', table: 'squares', roll: '3d6+4', faces: [5, 3, 6], then: () => open('saved') },
+  6: { dice: 'marble', table: 'pine', roll: 'd20', faces: [1], line: 'c019' }
+}
+function scene (n) {
+  const s = SCENES[n]
+  if (!s) return
+  staged = true
+  const shown = document.getElementById('intro')
+  if (shown) shown.remove()
+  close()
+  style = { ...style, dice: s.dice, table: s.table }
+  applyStyle()
+  staging = () => {
+    if (s.line) caption(lineInfo(s.line))
+    if (s.then) s.then()
+  }
+  table.rig(s.faces)
+  tryRoll(s.roll)
+}
+
+window.ggnore = { scene, roll, back, get state () { return table.state }, showResults, soundsPlayed, get line () { return said.line } }

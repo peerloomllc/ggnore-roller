@@ -59,6 +59,7 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
 
   let dice = []
   let rolling = false
+  let rigged = null
   let stillFrames = 0
   let rollTime = 0
 
@@ -254,7 +255,7 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     const still = dice.every(d => d.body.velocity.length() < 0.15 && d.body.angularVelocity.length() < 0.3)
     stillFrames = still ? stillFrames + 1 : 0
     if (stillFrames < 5 && rollTime < 10) return
-    const results = dice.map(read)
+    let results = dice.map(read)
     // A die leaning on another or on a wall gets a nudge and rolls on.
     const tilted = dice.filter((d, i) => !results[i].flat)
     if (tilted.length && rollTime < 10) {
@@ -266,8 +267,26 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
       stillFrames = 0
       return
     }
+    if (rigged) {
+      dice.forEach((d, i) => rigged[i] != null && turnTo(d, rigged[i]))
+      rigged = null
+      results = dice.map(read)
+    }
     rolling = false
     onSettle(dice.map((d, i) => ({ kind: d.kind, value: results[i].value, label: results[i].label, color: d.color, ...screenAt(d) })))
+  }
+
+  // Screenshot mode: once the dice stop, turn each one in place so the
+  // wanted face (or, on a d4, corner) is up.
+  function turnTo (d, value) {
+    const s = d.shape
+    const i = s.corners ? s.corners.findIndex(c => Number(c) === value) : s.values.indexOf(value)
+    if (i < 0) return
+    const v = new THREE.Vector3(...(s.corners ? s.vertices[i] : faceNormal(s.vertices, s.faces[i]))).normalize()
+    const up = new THREE.Vector3(0, 1, 0)
+    const q = new THREE.Quaternion().setFromUnitVectors(v, up)
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(up, rand(0, 6.28)))
+    d.body.quaternion.set(q.x, q.y, q.z, q.w)
   }
 
   window.addEventListener('resize', resize)
@@ -280,6 +299,8 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     roll,
     rollOne,
     pick,
+    // Screenshot mode: the values the next roll lands on, one per die.
+    rig (values) { rigged = values },
     get rolling () { return rolling },
     get count () { return dice.length },
     // For tests: the table edges and where each die is.
