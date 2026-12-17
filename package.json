@@ -12,7 +12,8 @@
     "smoke:desktop": "npm run build:table && electron scripts/smoke-desktop.cjs",
     "dist:linux": "node scripts/dist-desktop.mjs linux",
     "dist:win": "node scripts/dist-desktop.mjs win",
-    "dist:mac": "scripts/build-desktop-mac.sh"
+    "dist:mac": "scripts/build-desktop-mac.sh arm64",
+    "dist:mac:intel": "scripts/build-desktop-mac.sh x64"
   },
   "engines": {
     "node": ">=20.0.0"
