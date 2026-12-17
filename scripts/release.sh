@@ -97,7 +97,7 @@ fi
 # copied default is how PearGuard once announced itself as PearCal.
 for _k in APP_NAME ARTIFACT_PREFIX BUNDLE_ID RELEASES_REPO; do
   if [ -z "${!_k:-}" ]; then
-    echo "error: $_k is not set — check $SCRIPT_DIR/app.conf" >&2
+    echo "error: $_k is not set - check $SCRIPT_DIR/app.conf" >&2
     exit 1
   fi
 done
@@ -168,7 +168,7 @@ if ! $CHECK_VERSIONS_ONLY; then release_lib_require_current; fi
 cd "$REPO_ROOT"
 
 # ---------------------------------------------------------------------------
-# Determine release tag — entirely local via git tags
+# Determine release tag - entirely local via git tags
 # ---------------------------------------------------------------------------
 if [ -z "$RELEASE_TAG" ]; then
   LATEST=$(git tag --sort=-version:refname \
@@ -225,9 +225,9 @@ fi
 # Pre-flight: what each channel has published
 #
 # Outcomes:
-#   ZAPSTORE_ONLY=true   GitHub is ahead — skip build, publish existing release
-#   ZAPSTORE_ONLY=false  Versions match (or both unknown) — full build + publish
-#   exit 1               GitHub is behind Zapstore — something is wrong
+#   ZAPSTORE_ONLY=true   GitHub is ahead - skip build, publish existing release
+#   ZAPSTORE_ONLY=false  Versions match (or both unknown) - full build + publish
+#   exit 1               GitHub is behind Zapstore - something is wrong
 # ---------------------------------------------------------------------------
 ZAPSTORE_ONLY=false
 REPO_SLUG=$(_remote_slug)
@@ -245,7 +245,7 @@ echo "    Zapstore     : ${ZSP_VERSION_CURRENT:-unknown}"
 if _play_configured; then
   echo "    Google Play  : ${PLAY_VERSION_CURRENT:-unknown} (${PLAY_TRACK:-alpha} track)"
 else
-  echo "    Google Play  : (not configured — uploaded by hand, step 10 prints how)"
+  echo "    Google Play  : (not configured - uploaded by hand, step 10 prints how)"
 fi
 echo "    App Store    : ${ASC_VERSION_CURRENT:-unknown}"
 
@@ -258,18 +258,18 @@ fi
 if [ -n "$EXPLICIT_TAG" ]; then
   if [ "$GH_VERSION" = "$APP_VERSION" ] && [ "$ZSP_VERSION_CURRENT" != "$APP_VERSION" ]; then
     echo ""
-    echo "    $RELEASE_TAG exists on GitHub but not on Zapstore — Zapstore can publish it without a fresh build."
+    echo "    $RELEASE_TAG exists on GitHub but not on Zapstore - Zapstore can publish it without a fresh build."
     ZAPSTORE_ONLY=true
   elif [ "$GH_VERSION" != "$APP_VERSION" ]; then
     echo ""
-    echo "    $RELEASE_TAG does not exist on GitHub yet — a build will be required."
+    echo "    $RELEASE_TAG does not exist on GitHub yet - a build will be required."
   fi
 elif [ -n "$GH_VERSION" ] && [ -n "$ZSP_VERSION_CURRENT" ]; then
   case "$(_ver_cmp "$GH_VERSION" "$ZSP_VERSION_CURRENT")" in
     gt)
       echo ""
       echo "==> GitHub ($GH_VERSION) is ahead of Zapstore ($ZSP_VERSION_CURRENT)."
-      echo "    Skipping build — will publish existing GitHub release to Zapstore only."
+      echo "    Skipping build - will publish existing GitHub release to Zapstore only."
       RELEASE_TAG="v${GH_VERSION}"
       APP_VERSION="$GH_VERSION"
       ZAPSTORE_ONLY=true
@@ -281,15 +281,15 @@ elif [ -n "$GH_VERSION" ] && [ -n "$ZSP_VERSION_CURRENT" ]; then
       echo "       To override, pass the version explicitly: ./scripts/release.sh v${ZSP_VERSION_CURRENT}"
       exit 1
       ;;
-    eq) echo "    Versions match ($GH_VERSION) — proceeding with full build for next version." ;;
+    eq) echo "    Versions match ($GH_VERSION) - proceeding with full build for next version." ;;
   esac
 else
-  echo "    Could not determine one or both versions — proceeding with normal flow."
+  echo "    Could not determine one or both versions - proceeding with normal flow."
 fi
 echo ""
 
 # ---------------------------------------------------------------------------
-# Destination selection — ask which targets to publish to before any build
+# Destination selection - ask which targets to publish to before any build
 # work starts.
 # ---------------------------------------------------------------------------
 PUBLISH_GITHUB=true
@@ -343,7 +343,7 @@ elif _play_configured; then
   if _ask "Publish to Google Play (${PLAY_TRACK:-alpha} track)?" y; then PUBLISH_PLAY=true; echo "    ✓ Google Play"
   else echo "    ✗ Google Play (skipped)"; fi
 else
-  echo "    - Google Play (not configured — the app bundle is still built; step 10 prints the Console steps)"
+  echo "    - Google Play (not configured - the app bundle is still built; step 10 prints the Console steps)"
 fi
 
 if $SKIP_IOS; then echo "    - Apple App Store (skipped via --skip-appstore)"
@@ -377,7 +377,7 @@ fi
 if [ "${GH_VERSION:-}" != "$APP_VERSION" ] && ! $NEEDS_BUILD; then
   NEEDS_BUILD=true
   echo "    Note: $RELEASE_TAG is not published on GitHub, so there is no"
-  echo "    existing artifact to republish — building it."
+  echo "    existing artifact to republish - building it."
 fi
 
 if $NEEDS_BUILD; then
@@ -609,7 +609,7 @@ if $PUBLISH_APP_STORE; then
 fi
 
 # ---------------------------------------------------------------------------
-# Phase D — publishing starts here. Nothing below this line is undoable.
+# Phase D - publishing starts here. Nothing below this line is undoable.
 # ---------------------------------------------------------------------------
 if $PUBLISH_GITHUB; then
   _have_upload=false
@@ -617,7 +617,7 @@ if $PUBLISH_GITHUB; then
   [ ${#DESKTOP_ARTIFACTS[@]} -gt 0 ] && _have_upload=true
   if ! $_have_upload; then
     echo ""
-    echo "==> No artifacts to upload — skipping GitHub release step."
+    echo "==> No artifacts to upload - skipping GitHub release step."
     PUBLISH_GITHUB=false
   fi
 fi
