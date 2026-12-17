@@ -49,8 +49,8 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
 
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -40, 0), allowSleep: true })
   world.broadphase = new CANNON.SAPBroadphase(world)
-  world.defaultContactMaterial.friction = 0.3
-  world.defaultContactMaterial.restitution = 0.35
+  world.defaultContactMaterial.friction = 0.4
+  world.defaultContactMaterial.restitution = 0.28
   const ground = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane() })
   ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
   world.addBody(ground)
@@ -120,8 +120,8 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
       }),
       sleepSpeedLimit: 0.15,
       sleepTimeLimit: 0.3,
-      angularDamping: 0.15,
-      linearDamping: 0.1
+      angularDamping: 0.55,
+      linearDamping: 0.35
     })
     world.addBody(body)
     const die = { kind, shape: s, mesh, body, color, lastHit: 0 }
@@ -146,7 +146,7 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     b.position.set(per === 1 ? 0 : x, thrown ? rand(2.5, 5) : 2, z)
     b.quaternion.setFromEuler(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28))
     if (thrown) {
-      b.velocity.set(rand(-6, 6), rand(-2, 4), -rand(10, 18))
+      b.velocity.set(rand(-5, 5), rand(-2, 3), -rand(9, 14))
       b.angularVelocity.set(rand(-25, 25), rand(-25, 25), rand(-25, 25))
     } else {
       b.velocity.set(0, 0, 0)
@@ -251,17 +251,17 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
 
   function check (dt) {
     rollTime += dt
-    const still = dice.every(d => d.body.velocity.length() < 0.08 && d.body.angularVelocity.length() < 0.15)
+    const still = dice.every(d => d.body.velocity.length() < 0.15 && d.body.angularVelocity.length() < 0.3)
     stillFrames = still ? stillFrames + 1 : 0
-    if (stillFrames < 12 && rollTime < 10) return
+    if (stillFrames < 5 && rollTime < 10) return
     const results = dice.map(read)
     // A die leaning on another or on a wall gets a nudge and rolls on.
     const tilted = dice.filter((d, i) => !results[i].flat)
     if (tilted.length && rollTime < 10) {
       for (const d of tilted) {
         d.body.wakeUp()
-        d.body.velocity.set(rand(-3, 3), 6, rand(-3, 3))
-        d.body.angularVelocity.set(rand(-8, 8), rand(-8, 8), rand(-8, 8))
+        d.body.velocity.set(rand(-1.5, 1.5), 2.5, rand(-1.5, 1.5))
+        d.body.angularVelocity.set(rand(-5, 5), rand(-5, 5), rand(-5, 5))
       }
       stillFrames = 0
       return
@@ -398,11 +398,19 @@ function faceTexture (s, f, fi, uv, inner, skin, color) {
 const tableTextures = new Map()
 function tableTexture (look) {
   if (tableTextures.has(look.id)) return tableTextures.get(look.id)
-  const size = 512
-  const cv = document.createElement('canvas')
-  cv.width = cv.height = size
-  look.paint(cv.getContext('2d'), size)
-  const t = new THREE.CanvasTexture(cv)
+  let t
+  if (look.image) {
+    const img = new Image()
+    t = new THREE.Texture(img)
+    img.onload = () => { t.needsUpdate = true }
+    img.src = look.image
+  } else {
+    const size = 512
+    const cv = document.createElement('canvas')
+    cv.width = cv.height = size
+    look.paint(cv.getContext('2d'), size)
+    t = new THREE.CanvasTexture(cv)
+  }
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   const [rx, ry] = Array.isArray(look.repeat) ? look.repeat : [look.repeat, look.repeat]
   t.repeat.set(rx, ry)
