@@ -18,3 +18,7 @@ android/
 ios/
 .expo/
 research/moments.md
+
+# Desktop installers
+desktop/dist/
+desktop/stage/
