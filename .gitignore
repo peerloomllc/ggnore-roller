@@ -22,3 +22,6 @@ research/moments.md
 # Desktop installers
 desktop/dist/
 desktop/stage/
+
+# Signing keys and store credentials (never commit)
+scripts/.env
