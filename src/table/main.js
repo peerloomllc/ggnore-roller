@@ -392,8 +392,11 @@ $('table').addEventListener('click', (e) => {
   if (i >= 0) { said.rerolling = true; table.rollOne(i) }
   else table.roll()
 })
-// Sound may only start after a tap or a key press.
+// Sound may only start after a tap or a key press (iOS counts the end of a
+// touch or a click, not the start).
 window.addEventListener('pointerdown', unlock)
+window.addEventListener('touchend', unlock)
+window.addEventListener('click', unlock, true)
 window.addEventListener('keydown', unlock)
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return
