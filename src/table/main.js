@@ -132,6 +132,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
     font: 15px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
   .sheet input::placeholder { color: rgba(255,255,255,.5); }
+  .dial { display: block; padding: 8px 4px 12px; font: 600 15px system-ui, sans-serif; }
+  .dial span { display: flex; justify-content: space-between; }
+  .dial b { color: #e0b84f; }
+  /* Inset: near the screen's edge Android takes a drag as its Back swipe. */
+  .sheet .dial input { display: block; width: calc(100% - 48px); height: 36px; margin: 4px 24px 0; padding: 0; background: none; accent-color: #e0b84f; }
   .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
@@ -168,7 +173,7 @@ document.body.innerHTML = `
       <div class="sec" id="sec-sound"><button type="button" aria-expanded="false" aria-controls="body-sound"><b>Sound</b><span id="sum-sound"></span></button>
         <div id="body-sound"><div>
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
-          <button type="button" class="switch" role="switch" id="style-voices">gg no re voices<i></i></button>
+          <label class="dial"><span>gg no re voices<b id="voices-level"></b></span><input type="range" id="style-voices" min="0" max="10" step="1"></label>
         </div></div></div>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
@@ -424,8 +429,9 @@ document.addEventListener('click', e => {
 })
 
 // Dice skin, table, dice sounds and voice lines, kept on this device.
-let style = { dice: 'bone', table: 'pine', sound: true, voices: true }
+let style = { dice: 'bone', table: 'pine', sound: true, voices: 5 }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
+if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
 function applyStyle () {
   table.setStyle(style)
@@ -435,7 +441,8 @@ function applyStyle () {
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
-  $('style-voices').setAttribute('aria-checked', style.voices)
+  $('style-voices').value = style.voices
+  $('voices-level').textContent = style.voices || 'Off'
   $('sum-dice').textContent = skinById(style.dice).name
   $('sum-table').textContent = tableById(style.table).name
   $('sum-sound').textContent = style.sound && style.voices ? 'Dice and voices' : style.sound ? 'Dice only' : style.voices ? 'Voices only' : 'Off'
@@ -480,7 +487,7 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
-$('style-voices').onclick = () => { style.voices = !style.voices; applyStyle() }
+$('style-voices').oninput = (e) => { style.voices = Number(e.target.value); applyStyle(); send({ type: 'tap' }) }
 applyStyle()
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }

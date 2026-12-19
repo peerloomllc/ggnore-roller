@@ -2,12 +2,13 @@
 // with Daniel's permission). Each clip is tagged with the moments it fits;
 // the tags come from what was happening at the table when it was said.
 //
-// At most one line per roll. Crits always speak; other moments speak now
+// At most one line per roll. Crits always speak (dial at 5 or up); others now
 // and then, with a quiet gap after each line, so the lines stay fun.
 
 import data from 'voices-data'
 import episodes from '../voices/episodes.json'
 import { context, playBuffer } from './sounds.js'
+import { talkativeness } from './moments.js'
 
 // id: [text, moments]
 //   start      as the dice are thrown (any roll)
@@ -124,29 +125,29 @@ const CLIPS = {
   c229: ['I rip your bones out!', ['nat20', 'max']]
 }
 
-// How often each moment speaks (the first that matches wins).
+// How often each moment speaks with the dial at 5 (the first that matches wins).
 const CHANCE = {
   nat1again: 1, nat20: 1, nat1: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
   first: 0.4, again: 0.2, shop: 0.15, reroll: 0.1, clear: 0.1, advantage: 0.15,
   high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02,
   hello: 1, ready: 1
 }
-// Crits always speak; anything else waits this long after the last line.
-// These always play, even right after another line: crits, and the intro's
-// greeting (hello) and send-off (ready).
+// Crits, and the intro's greeting (hello) and send-off (ready), may play right
+// after another line; anything else waits this long (with the dial at 5).
 const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready']
 const QUIET_MS = 20000
 
-let enabled = true
+let amount = 1 // from the dial: 0 is off, 1 is normal
 let current = null
 let spokeAt = 0
 let lastLineAt = -Infinity
 const bags = {}
 const buffers = {}
 
-export function setVoices (on) {
-  enabled = on
-  if (!on) stop()
+// level: the dial in Settings, 0 (off) to 10
+export function setVoices (level) {
+  amount = talkativeness(level)
+  if (!amount) stop()
 }
 
 // For tests: the last line chosen.
@@ -175,13 +176,14 @@ function draw (moment) {
 // Try each moment in order; speak for the first whose chance comes up.
 // Returns the id of the clip spoken, or null.
 export function speak (moments, { interrupt = false } = {}) {
-  if (!enabled) return null
+  if (!amount) return null
   const ctx = context()
   if (!ctx || ctx.state !== 'running') return null
   if (current && !interrupt) return null
   for (const m of moments) {
-    if (!CRITS.includes(m) && performance.now() - lastLineAt < QUIET_MS) continue
-    if (Math.random() >= (CHANCE[m] ?? 0)) continue
+    if (!CRITS.includes(m) && performance.now() - lastLineAt < QUIET_MS / amount) continue
+    const chance = m === 'hello' || m === 'ready' ? 1 : (CHANCE[m] ?? 0) * amount
+    if (Math.random() >= chance) continue
     const id = draw(m)
     if (!id) continue
     play(ctx, id)

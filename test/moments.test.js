@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { settleMoments, startMoments } from '../src/table/moments.js'
+import { settleMoments, startMoments, talkativeness } from '../src/table/moments.js'
 
 const roll = o => settleMoments({ crit: null, lastCrit: null, total: 10, lastTotal: null, min: 1, max: 20, dice: 1, hasD20: true, ...o })
 
@@ -33,4 +33,10 @@ test('throw moments', () => {
   assert.deepEqual(startMoments({ first: true, dice: 1, hasD20: true, keepsSome: false }), ['first', 'initiative', 'start'])
   assert.deepEqual(startMoments({ first: false, dice: 2, hasD20: true, keepsSome: true }), ['advantage', 'two', 'start'])
   assert.deepEqual(startMoments({ first: false, dice: 3, hasD20: false, keepsSome: false }), ['damage', 'start'])
+})
+
+test('the voices dial: 0 is off, 5 is normal, and it only goes up', () => {
+  assert.equal(talkativeness(0), 0)
+  assert.equal(talkativeness(5), 1)
+  for (let n = 1; n <= 10; n++) assert.ok(talkativeness(n) > talkativeness(n - 1))
 })
