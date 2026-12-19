@@ -10,8 +10,8 @@
 #   5b2      dist-desktop.mjs builds every desktop target, all in step 5b
 #   5c, 5d, 7b, 13c
 #            no seeder or host: the app keeps nothing to sync or serve
-# Ported from PearNote's release.sh, minus the Bare worklet, the peerloom
-# packages and the desktop update check, which GGNORE Roller does not have.
+# Ported from PearNote's release.sh, minus the Bare worklet and the peerloom
+# packages, which GGNORE Roller does not have.
 #
 # Every platform in one run: Android (APK and app bundle), iOS, the desktop
 # app for Mac (Apple silicon and Intel, signed and notarized, built on the
