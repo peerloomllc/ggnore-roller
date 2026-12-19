@@ -38,5 +38,5 @@ test('throw moments', () => {
 test('the voices dial: 0 is off, 5 is normal, and it only goes up', () => {
   assert.equal(talkativeness(0), 0)
   assert.equal(talkativeness(5), 1)
-  for (let n = 1; n <= 10; n++) assert.ok(talkativeness(n) > talkativeness(n - 1))
+  for (let n = 1; n <= 11; n++) assert.ok(talkativeness(n) > talkativeness(n - 1))
 })

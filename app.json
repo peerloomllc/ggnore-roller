@@ -2,23 +2,25 @@
   "expo": {
     "name": "GGNORE Roller",
     "slug": "ggnore-roller",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "newArchEnabled": true,
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#10251a",
     "ios": {
       "bundleIdentifier": "com.peerloom.ggnoreroller",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "infoPlist": {
         "NSMotionUsageDescription": "Shake your phone to roll the dice."
       }
     },
     "android": {
       "package": "com.peerloom.ggnoreroller",
-      "versionCode": 1000000,
+      "versionCode": 1000001,
       "softwareKeyboardLayoutMode": "resize",
-      "blockedPermissions": ["android.permission.ACTIVITY_RECOGNITION"],
+      "blockedPermissions": [
+        "android.permission.ACTIVITY_RECOGNITION"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0b0b0b"

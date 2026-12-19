@@ -81,8 +81,8 @@ function Roller () {
     if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
     if (msg.type === 'back') return msg.handled || BackHandler.exitApp()
     if (msg.type === 'tap') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    // The FUN knob: weakest at 1 (and at Off), strongest at 10.
-    if (msg.type === 'knob') return buzz(0.1 + 0.09 * Math.max(1, msg.level))
+    // The FUN knob: weakest at 1 (and at Off), strongest at 11.
+    if (msg.type === 'knob') return buzz(0.1 + 0.9 * Math.max(1, msg.level) / 11)
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)

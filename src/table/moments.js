@@ -1,7 +1,7 @@
 // Which voice-line moments a roll fits (see CLIPS in voices.js).
 
-// How talkative the voices are for a dial setting from 0 to 10: 0 is off, 5
-// is the normal amount (1) and 10 is six times that.
+// How talkative the voices are for a dial setting from 0 to 11: 0 is off, 5
+// is the normal amount (1) and 11 is seven times that.
 export const talkativeness = level => level <= 5 ? level / 5 : level - 4
 
 // The moments a finished roll fits, most important first.

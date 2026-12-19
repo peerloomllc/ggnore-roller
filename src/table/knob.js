@@ -1,12 +1,12 @@
-// The FUN knob in Settings: a d20 you hold and turn, from 0 to 10. The letters
-// glow red at 0, through yellow, to green at 10.
+// The FUN knob in Settings: a d20 you hold and turn, from 0 to 11. The letters
+// glow red at 0, through yellow, to green at 11.
 //   createKnob(el, onChange, onHold) -> set(level)
 //     onChange(level) is called at each whole step while the knob is turned
 //     onHold(held)    is called when a finger takes the knob and lets go
 //     set(level)      shows a level without calling onChange
 
-const MAX = 10
-const STEP = 27 // degrees between levels
+const MAX = 11
+const STEP = 270 / MAX // degrees between levels
 const angle = level => (level - MAX / 2) * STEP
 const pt = (r, deg) => {
   const a = (deg - 90) * Math.PI / 180
@@ -52,7 +52,7 @@ export function createKnob (el, onChange, onHold) {
 
   const show = () => {
     part.setAttribute('transform', `rotate(${angle(pos)} 100 100)`)
-    el.style.setProperty('--fun', `hsl(${pos * 12} 100% ${56 - pos}%)`)
+    el.style.setProperty('--fun', `hsl(${pos * 120 / MAX} 100% ${56 - pos}%)`)
     el.setAttribute('aria-valuenow', level)
   }
   const turn = (to) => {
