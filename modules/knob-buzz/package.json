@@ -1,0 +1,9 @@
+{
+  "name": "knob-buzz",
+  "version": "1.0.0",
+  "description": "One buzz of a chosen strength, for the steps of the FUN knob.",
+  "license": "MIT",
+  "author": "PeerLoom LLC",
+  "homepage": "https://github.com/peerloomllc/ggnore-roller",
+  "main": "index.js"
+}

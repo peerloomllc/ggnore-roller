@@ -15,6 +15,7 @@ import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
+import { createKnob } from './knob.js'
 import { showIntro, introDone } from './intro.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, lineInfo } from './voices.js'
@@ -75,6 +76,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
   #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
   #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+  /* Settings: keep the caption off the FUN knob. */
+  body:has(#style.open) #said { bottom: auto; top: calc(env(safe-area-inset-top) + 10px); }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
   #said b { display: block; font-size: 16px; }
   #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -134,9 +137,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sheet input::placeholder { color: rgba(255,255,255,.5); }
   .dial { display: block; padding: 8px 4px 12px; font: 600 15px system-ui, sans-serif; }
   .dial span { display: flex; justify-content: space-between; }
-  .dial b { color: #e0b84f; }
-  /* Inset: near the screen's edge Android takes a drag as its Back swipe. */
-  .sheet .dial input { display: block; width: calc(100% - 48px); height: 36px; margin: 4px 24px 0; padding: 0; background: none; accent-color: #e0b84f; }
+  .dial span b { color: #e0b84f; }
   .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
@@ -173,7 +174,7 @@ document.body.innerHTML = `
       <div class="sec" id="sec-sound"><button type="button" aria-expanded="false" aria-controls="body-sound"><b>Sound</b><span id="sum-sound"></span></button>
         <div id="body-sound"><div>
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
-          <label class="dial"><span>gg no re voices<b id="voices-level"></b></span><input type="range" id="style-voices" min="0" max="10" step="1"></label>
+          <div class="dial"><span>gg no re voices<b id="voices-level"></b></span><div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="gg no re voices" aria-valuemin="0" aria-valuemax="10"></div></div>
         </div></div></div>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
@@ -433,6 +434,8 @@ let style = { dice: 'bone', table: 'pine', sound: true, voices: 5 }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
+const setKnob = createKnob($('style-voices'), level => { style.voices = level; applyStyle(); send({ type: 'knob', level }) })
+
 function applyStyle () {
   table.setStyle(style)
   setSound(style.sound)
@@ -441,7 +444,7 @@ function applyStyle () {
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
-  $('style-voices').value = style.voices
+  setKnob(style.voices)
   $('voices-level').textContent = style.voices || 'Off'
   $('sum-dice').textContent = skinById(style.dice).name
   $('sum-table').textContent = tableById(style.table).name
@@ -487,7 +490,6 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
-$('style-voices').oninput = (e) => { style.voices = Number(e.target.value); applyStyle(); send({ type: 'tap' }) }
 applyStyle()
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
