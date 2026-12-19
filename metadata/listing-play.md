@@ -53,7 +53,7 @@ MAKE IT YOURS
 NO STRINGS
 
 - No account, no ads and no tracking
-- Nothing leaves your device, and it works offline
+- Your rolls stay on your device, and the dice work offline
 - Runs on Android, iPhone, Mac, Windows and Linux
 - Open source
 
@@ -79,8 +79,9 @@ The voice clips, show art and gg no re name are used with permission of the gg n
 
 ## Data safety
 
-No data collected and no data shared. The app makes no network requests of
-its own; links open in the browser.
+No data collected and no data shared. The app reads the show's public podcast
+feed when it opens, to tell about a new episode (a switch in Settings turns
+this off). It sends nothing about the person. Links open in the browser.
 
 ## Content rating notes
 

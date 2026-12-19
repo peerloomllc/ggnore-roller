@@ -35,13 +35,17 @@ your device.
 - **gg no re voices.** Natural 20s, natural 1s and other big moments get a
   line from the show. Tap the caption to hear the episode it came from.
   Turn them off in Settings.
+- **New episode alerts.** The app tells you when a new episode of the show is
+  out. Turn it off in Settings.
 - **Make it yours.** 8 dice skins and 9 tables, including a leather battle
   mat, pine planks, felt and hex or square battle maps.
 
 ## Privacy
 
 GGNORE Roller collects nothing. There is no account and no analytics.
-The desktop app asks GitHub once an hour if a new version is out.
+The desktop app asks GitHub once an hour if a new version is out. When the
+app opens it reads the show's podcast feed to tell you about a new episode;
+turn that off in Settings.
 Your settings and saved rolls stay on your device. Links (an episode, the
 show's website or its donation page) open in your browser.
 

@@ -3,11 +3,15 @@
 // step does not give the total it shows.
 // Run with: npm run smoke:desktop
 
-const { app, BrowserWindow, ipcMain } = require('electron')
+const { app, BrowserWindow, ipcMain, session } = require('electron')
 const path = require('node:path')
 
 app.whenReady().then(async () => {
   let update = null
+  // A stand-in for the podcast feed.
+  const feed = (id, title, date) => `<?xml version="1.0"?><rss><channel><title>show</title><item><title><![CDATA[${title}]]></title><guid>${id}</guid><link>https://example.com/${id}</link><pubDate>${date}</pubDate></item></channel></rss>`
+  let rss = feed('e1', 'Old', 'Fri, 31 Jul 2026 12:00:00 GMT')
+  session.defaultSession.protocol.handle('https', () => new Response(rss, { headers: { 'access-control-allow-origin': '*' } }))
   ipcMain.handle('update:state', () => update)
   ipcMain.handle('update:apply', () => { update.apply = { status: 'running' }; win.webContents.send('update:changed') })
   const win = new BrowserWindow({ width: 900, height: 760, show: false, webPreferences: { offscreen: true, backgroundThrottling: false, preload: path.join(__dirname, '..', 'desktop/preload.cjs') } })
@@ -59,6 +63,37 @@ app.whenReady().then(async () => {
     const barOk = seen.join(' / ') === 'hidden / GGNORE Roller 9.9.9 is out See what\u2019s new Update now / Downloading GGNORE Roller 9.9.9... / GGNORE Roller 9.9.9 is out Download it'
     if (!barOk) failed = true
     console.log((barOk ? 'PASS' : 'FAIL') + ' update bar: ' + seen.join(' / '))
+    // The first check only remembers the newest episode. A newer one shows the
+    // card once, whether or not it is closed, and the switch turns it off.
+    const look = () => run("(async () => { document.querySelector('#intro [data-act=skip]')?.click(); await new Promise(resolve => setTimeout(resolve, 1200)); const c = document.getElementById('episode'); return c.hidden ? 'none' : c.querySelector('span').textContent + ' ' + c.querySelector('a').href })()")
+    const reopen = async () => { const done = new Promise(resolve => win.webContents.once('did-finish-load', resolve)); win.reload(); await done; return look() }
+    const press = (what) => run(`document.querySelector('${what}').click()`)
+    const steps = []
+    const step = async (name, got, want) => { const g = await got; steps.push(name); if (g !== want) { failed = true; console.log('FAIL new episode, ' + name + ': ' + g) } }
+    await run("localStorage.removeItem('ggnore.episode')")
+    await step('first open', reopen(), 'none')
+    rss = feed('e2', 'New & <b>bold</b>', 'Sat, 01 Aug 2026 12:00:00 GMT')
+    await step('newer one', reopen(), 'New & <b>bold</b> https://example.com/e2')
+    await step('voice line', run('window.ggnore.line'), 'Surprise!')
+    await step('reopened without closing it', reopen(), 'none')
+    rss = feed('e3', 'Third', 'Sun, 02 Aug 2026 12:00:00 GMT')
+    await step('newer again', reopen(), 'Third https://example.com/e3')
+    await press('#episode button')
+    await step('Not now', look(), 'none')
+    await step('reopened after Not now', reopen(), 'none')
+    rss = feed('e3', 'Third, new date', 'Mon, 03 Aug 2026 12:00:00 GMT')
+    await step('same one with a new date', reopen(), 'none')
+    rss = feed('e2', 'Third was deleted', 'Sat, 01 Aug 2026 12:00:00 GMT')
+    await step('newest one deleted', reopen(), 'none')
+    rss = feed('e4', 'Fourth', 'Tue, 04 Aug 2026 12:00:00 GMT')
+    await press('#style-episodes')
+    await step('switched off', reopen(), 'none')
+    await run("localStorage.setItem('ggnore.style', JSON.stringify({ ...JSON.parse(localStorage.getItem('ggnore.style')), voices: 0 }))")
+    await reopen()
+    await press('#style-episodes')
+    await step('switched on', look(), 'Fourth https://example.com/e4')
+    await step('silent with the dial at 0', run('window.ggnore.line'), null)
+    if (!failed) console.log('PASS new episode: ' + steps.join(', '))
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)
