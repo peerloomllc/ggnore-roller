@@ -159,7 +159,7 @@ document.body.innerHTML = `
     <div class="list" id="saved-list"></div>
   </div>
   <div class="sheet" id="style">
-    <h2>Settings <button class="wide" data-close>Close</button></h2>
+    <h2>Settings <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
       <div class="sec" id="sec-dice"><button type="button" aria-expanded="false" aria-controls="body-dice"><b>Dice</b><span id="sum-dice"></span></button>
         <div id="body-dice"><div><div class="chips" id="style-dice"></div></div></div></div>
