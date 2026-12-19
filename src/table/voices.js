@@ -137,6 +137,7 @@ const CHANCE = {
 const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready']
 const QUIET_MS = 20000
 
+let level = 5 // the dial
 let amount = 1 // from the dial: 0 is off, 1 is normal
 let current = null
 let spokeAt = 0
@@ -145,9 +146,11 @@ const bags = {}
 const buffers = {}
 
 // level: the dial in Settings, 0 (off) to 10
-export function setVoices (level) {
+export function setVoices (to) {
+  level = to
   amount = talkativeness(level)
   if (!amount) stop()
+  laugh()
 }
 
 // For tests: the last line chosen.
@@ -194,7 +197,33 @@ export function speak (moments, { interrupt = false } = {}) {
   return null
 }
 
-async function play (ctx, id) {
+// While the dial is held, laughs repeat to show what it sets: slow and quiet
+// near 0, back to back and loud at 10. Real lines are always equally loud.
+const LAUGHS = ['c194', 'c195', 'c197', 'c202', 'c203', 'c211', 'c214']
+let laughing = false
+let laughTimer = 0
+let laughedAt = -Infinity
+let laughs = 0
+
+export function setLaughing (on) {
+  laughing = on
+  if (on) stop()
+  laugh()
+}
+
+function laugh () {
+  clearTimeout(laughTimer)
+  if (!laughing || !level) return
+  const wait = laughedAt + 800 * Math.pow(10 / level, 0.65) - performance.now()
+  if (wait <= 0) {
+    laughedAt = performance.now()
+    const ctx = context()
+    if (ctx && ctx.state === 'running') play(ctx, LAUGHS[laughs++ % LAUGHS.length], 0.1 + 0.09 * level)
+  }
+  laughTimer = setTimeout(laugh, Math.max(wait, 50))
+}
+
+async function play (ctx, id, volume = 1) {
   stop()
   const at = spokeAt = performance.now()
   if (!buffers[id]) {
@@ -204,6 +233,6 @@ async function play (ctx, id) {
     buffers[id] = await new Promise((resolve, reject) => ctx.decodeAudioData(bytes.buffer, resolve, reject))
   }
   if (at !== spokeAt) return
-  current = playBuffer(buffers[id], 1)
+  current = playBuffer(buffers[id], volume)
   current.onended = () => { if (current && at === spokeAt) current = null }
 }
