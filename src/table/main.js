@@ -174,7 +174,7 @@ document.body.innerHTML = `
       <div class="sec" id="sec-sound"><button type="button" aria-expanded="false" aria-controls="body-sound"><b>Sound</b><span id="sum-sound"></span></button>
         <div id="body-sound"><div>
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
-          <div class="dial">How often the crew talks<div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="How often the crew talks" aria-valuemin="0" aria-valuemax="10"></div><div class="ends"><span>Never</span><span>Nonstop</span></div><b id="voices-level"></b></div>
+          <div class="dial">How often the crew talks<div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="How often the crew talks" aria-valuemin="0" aria-valuemax="11"></div><div class="ends"><span>Never</span><span>Nonstop</span></div><b id="voices-level"></b></div>
         </div></div></div>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
@@ -434,8 +434,8 @@ let style = { dice: 'bone', table: 'pine', sound: true, voices: 5 }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
-// What the knob says at each level. Words, as 0 to 10 reads like a volume.
-const HOW_OFTEN = ['Never', 'Hardly ever', 'Rarely', 'Now and then', 'Sometimes', 'Regularly', 'Often', 'Very often', 'A lot', 'Nearly nonstop', 'They won\u2019t shut up']
+// What the knob says at each level. Words, as 0 to 11 reads like a volume.
+const HOW_OFTEN = ['Never', 'Hardly ever', 'Rarely', 'Now and then', 'Sometimes', 'Regularly', 'Often', 'Very often', 'A lot', 'A whole lot', 'Nearly nonstop', 'They won\u2019t shut up']
 const setKnob = createKnob($('style-voices'), level => { style.voices = level; applyStyle(); send({ type: 'knob', level }) }, setLaughing)
 
 function applyStyle () {
