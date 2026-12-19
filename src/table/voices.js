@@ -31,6 +31,7 @@ import { talkativeness } from './moments.js'
 //   shop       the settings sheet opened
 //   hurry      three rolls inside five seconds
 //   any        a line now and then, on any roll
+//   episode    a new episode is out (src/table/episodes.js)
 const CLIPS = {
   c001: ['scrambling up a tree', ['any']],
   c002: ['murder hobo', ['high']],
@@ -52,7 +53,7 @@ const CLIPS = {
   c028: ['But that\'s it.', ['low']],
   c032: ['Freak-o!', ['first']],
   c038: ['In my mouth!', ['any']],
-  c041: ['Surprise!', ['nat20']],
+  c041: ['Surprise!', ['nat20', 'episode']],
   c045: ['Hey, little girl.', ['any']],
   c047: ['Roll initiative.', ['initiative']],
   c049: ['Hey, ghost!', ['any']],
@@ -130,11 +131,11 @@ const CHANCE = {
   nat1again: 1, nat20: 1, nat1: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
   first: 0.4, again: 0.2, shop: 0.15, reroll: 0.1, clear: 0.1, advantage: 0.15,
   high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02,
-  hello: 1, ready: 1
+  hello: 1, ready: 1, episode: 1
 }
-// Crits, and the intro's greeting (hello) and send-off (ready), may play right
-// after another line; anything else waits this long (with the dial at 5).
-const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready']
+// Crits, the intro's greeting (hello) and send-off (ready), and a new episode
+// may play right after another line; anything else waits this long (with the dial at 5).
+const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready', 'episode']
 const QUIET_MS = 20000
 
 let level = 5 // the dial
@@ -185,7 +186,7 @@ export function speak (moments, { interrupt = false } = {}) {
   if (current && !interrupt) return null
   for (const m of moments) {
     if (!CRITS.includes(m) && performance.now() - lastLineAt < QUIET_MS / amount) continue
-    const chance = m === 'hello' || m === 'ready' ? 1 : (CHANCE[m] ?? 0) * amount
+    const chance = ['hello', 'ready', 'episode'].includes(m) ? 1 : (CHANCE[m] ?? 0) * amount
     if (Math.random() >= chance) continue
     const id = draw(m)
     if (!id) continue

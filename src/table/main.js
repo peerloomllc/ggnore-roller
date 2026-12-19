@@ -17,6 +17,7 @@ import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { createKnob } from './knob.js'
 import { startUpdateBar } from './updateBar.js'
+import { watchEpisodes } from './episodes.js'
 import { showIntro, introDone } from './intro.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, setLaughing, lineInfo } from './voices.js'
@@ -70,14 +71,23 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sec.open > div > div { visibility: visible; }
   .sec > div > div > :first-child { margin-top: 4px; }
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; padding: 0 4px; font-size: 15px; }
+  #style-episodes { min-height: 52px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; font-size: 16px; }
   .switch i { position: relative; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); transition: background .2s; flex: none; }
   .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f4f1e6; transition: transform .2s; }
   .switch[aria-checked=true] i { background: #c9a227; }
   .switch[aria-checked=true] i::after { transform: translateX(18px); }
   @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
-  #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
+  #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + var(--above, 150px)); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
   #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
-  body:has(#update:not([hidden])) #said { bottom: calc(var(--kb, 0px) + 235px); }
+  body:has(#update:not([hidden])) { --above: 235px; }
+  #episode { position: fixed; left: 12px; right: 12px; bottom: calc(var(--kb, 0px) + env(safe-area-inset-bottom) + var(--above, 150px) - 24px); max-width: 420px; margin: 0 auto; box-sizing: border-box; padding: 14px; border-radius: 18px; background: rgba(8, 20, 13, .92); color: #f4f1e6; text-align: center; }
+  #episode img { width: 44px; height: 44px; border-radius: 9px; }
+  #episode b { display: block; font-size: 16px; margin-top: 4px; }
+  #episode span { display: block; font-size: 14px; opacity: .8; }
+  #episode .pair { margin: 12px 0 0; }
+  #episode .pair button { background: rgba(255,255,255,.1); }
+  /* Keep the caption above the card. */
+  body:has(#episode:not([hidden])) #said { bottom: calc(var(--kb, 0px) + var(--above, 150px) + 190px); }
   /* Settings: keep the caption off the FUN knob. */
   body:has(#style.open) #said { bottom: auto; top: calc(env(safe-area-inset-top) + 10px); }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
@@ -163,6 +173,8 @@ document.body.innerHTML = `
     </form>
     <div class="row" id="tray"></div>
   </div>
+  <div id="episode" role="status" hidden><img alt="gg no re"><b>New episode</b><span></span>
+    <div class="pair"><button type="button">Not now</button><a class="btn gold" target="_blank" rel="noopener">Listen</a></div></div>
   <div class="sheet" id="saved">
     <h2>Saved rolls <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <form class="row" id="save-form">
@@ -184,6 +196,7 @@ document.body.innerHTML = `
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
           <div class="dial">Chattiness<small>How often a voice line plays</small><div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="Chattiness, how often a voice line plays" aria-valuemin="0" aria-valuemax="11"></div><div class="ends"><span>Sparse</span><span>Nonstop</span></div><b id="voices-level"></b></div>
         </div></div></div>
+      <button type="button" class="switch" role="switch" id="style-episodes">New episode alerts<i></i></button>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
   </div>
@@ -437,8 +450,8 @@ document.addEventListener('click', e => {
   send({ type: 'open', url: a.href })
 })
 
-// Dice skin, table, dice sounds and voice lines, kept on this device.
-let style = { dice: 'bone', table: 'pine', sound: true, voices: 5 }
+// Dice skin, table, dice sounds, voice lines and episode alerts, kept on this device.
+let style = { dice: 'bone', table: 'pine', sound: true, voices: 5, episodes: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
@@ -454,6 +467,7 @@ function applyStyle () {
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
+  $('style-episodes').setAttribute('aria-checked', style.episodes)
   setKnob(style.voices)
   $('voices-level').textContent = HOW_OFTEN[style.voices]
   $('style-voices').setAttribute('aria-valuetext', HOW_OFTEN[style.voices])
@@ -501,7 +515,31 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
+$('style-episodes').onclick = () => { style.episodes = !style.episodes; applyStyle(); checkEpisodes() }
 applyStyle()
+
+// A new episode of the show: a card over the table and a voice line. Waits for
+// the intro to close.
+const card = $('episode')
+card.querySelector('img').src = art
+card.querySelector('button').onclick = card.querySelector('a').onclick = () => { card.hidden = true }
+async function tellEpisode ({ title, url }) {
+  while (document.getElementById('intro')) await new Promise(resolve => setTimeout(resolve, 500))
+  card.querySelector('span').textContent = title
+  card.querySelector('a').href = url
+  card.hidden = false
+  // iPhone plays no sound before the first tap, so the line waits for one.
+  const say = () => {
+    const id = speak(['episode'])
+    if (id) said.line = lineInfo(id).text
+    return id
+  }
+  unlock()
+  setTimeout(() => {
+    if (!say()) window.addEventListener('click', () => setTimeout(say, 100), { once: true })
+  }, 300)
+}
+const checkEpisodes = watchEpisodes(() => style.episodes && !staged, tellEpisode)
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
 $('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
@@ -595,6 +633,7 @@ function scene (n) {
   staged = true
   const shown = document.getElementById('intro')
   if (shown) shown.remove()
+  card.hidden = true
   close()
   style = { ...style, dice: s.dice, table: s.table }
   applyStyle()

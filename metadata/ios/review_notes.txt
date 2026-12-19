@@ -10,7 +10,7 @@ No login, credentials or sample files are needed.
 5. The gear opens Settings: dice and table looks, sound and voice lines, and About.
 
 EXTERNAL SERVICES
-None. The app makes no network requests. The voice clips and show art are built in. Links in About and in the voice captions open in Safari.
+The app reads the show's public podcast feed (anchor.fm) when it opens, to show a card about a new episode. Settings > New episode alerts turns this off. Nothing about the person is sent. The voice clips and show art are built in. Links in About and in the voice captions open in Safari.
 
 THIRD-PARTY CONTENT
 The voice clips, show art and the "gg no re" name belong to the gg no re podcast (https://ggnorecast.com) and are used with the podcast's permission.
