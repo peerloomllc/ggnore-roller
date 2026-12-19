@@ -3,11 +3,14 @@
 // step does not give the total it shows.
 // Run with: npm run smoke:desktop
 
-const { app, BrowserWindow } = require('electron')
+const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('node:path')
 
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ width: 900, height: 760, show: false, webPreferences: { offscreen: true, backgroundThrottling: false } })
+  let update = null
+  ipcMain.handle('update:state', () => update)
+  ipcMain.handle('update:apply', () => { update.apply = { status: 'running' }; win.webContents.send('update:changed') })
+  const win = new BrowserWindow({ width: 900, height: 760, show: false, webPreferences: { offscreen: true, backgroundThrottling: false, preload: path.join(__dirname, '..', 'desktop/preload.cjs') } })
   await win.loadFile(path.join(__dirname, '..', 'assets', 'table.html'))
   const run = (js) => win.webContents.executeJavaScript(js)
   const waitResult = (action) => run(`new Promise(resolve => {
@@ -43,6 +46,16 @@ app.whenReady().then(async () => {
     const oddsOk = odds === '50.0% / average 10.5, from 3 to 18, usually 8 to 13'
     if (!oddsOk) failed = true
     console.log((oddsOk ? 'PASS' : 'FAIL') + ' odds: 3d6 at least 11 = ' + odds)
+    const bar = () => run("(async () => { await new Promise(resolve => setTimeout(resolve, 300)); const b = document.getElementById('update'); return b.hidden ? 'hidden' : b.innerText.replace(/\\s+/g, ' ').trim() })()")
+    const seen = [await bar()]
+    update = { update: { available: true, latest: '9.9.9', htmlUrl: 'https://example.com/' }, apply: { status: 'idle' } }
+    win.webContents.send('update:changed')
+    seen.push(await bar())
+    await run("document.querySelector('#update button').click()")
+    seen.push(await bar())
+    const barOk = seen.join(' / ') === 'hidden / GGNORE Roller 9.9.9 is out See what\u2019s new Update now / Downloading GGNORE Roller 9.9.9...'
+    if (!barOk) failed = true
+    console.log((barOk ? 'PASS' : 'FAIL') + ' update bar: ' + seen.join(' / '))
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)

@@ -16,6 +16,7 @@ import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { createKnob } from './knob.js'
+import { startUpdateBar } from './updateBar.js'
 import { showIntro, introDone } from './intro.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, setLaughing, lineInfo } from './voices.js'
@@ -76,6 +77,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
   #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
   #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+  body:has(#update:not([hidden])) #said { bottom: calc(var(--kb, 0px) + 235px); }
   /* Settings: keep the caption off the FUN knob. */
   body:has(#style.open) #said { bottom: auto; top: calc(env(safe-area-inset-top) + 10px); }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
@@ -140,6 +142,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dial .ends { display: flex; justify-content: space-between; width: 230px; margin: -20px auto 4px; font-size: 13px; opacity: .7; }
   #voices-level { font-size: 17px; color: #e0b84f; }
   .empty { opacity: .7; padding: 12px 4px; }
+  #update { text-align: center; color: #fff; }
+  #update p { margin: 2px 0 8px; font-size: 14px; font-weight: 600; }
+  #update .pair { max-width: 420px; margin: 0 auto 10px; }
+  #update button { background: #e0b84f; color: #1b1405; }
 </style>`)
 
 document.body.innerHTML = `
@@ -149,6 +155,7 @@ document.body.innerHTML = `
   <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
   <button id="open-odds" class="icon" type="button" aria-label="Odds">${ICON.odds}</button>
   <div id="bottom">
+    <div id="update" hidden></div>
     <form class="row" id="typed">
       <div class="field"><input id="type" placeholder="Type a roll: 2d6+3" aria-label="Type a roll" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="icon go" type="submit" aria-label="Roll">${ICON.go}</button></div>
       <button class="icon" type="button" id="open-saved" aria-label="Saved rolls">${ICON.saved}</button>
@@ -531,6 +538,7 @@ $('open-about').onclick = () => open('about')
 // other PeerLoom apps.
 if (window.ggnorePlatform === 'ios') $('support').remove()
 if (!introDone()) intro(false)
+startUpdateBar($('update'))
 
 // iPhone: the keyboard covers the page instead of shrinking it, so lift the
 // roll box and panels by the part it covers.
