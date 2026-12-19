@@ -41,6 +41,7 @@ your device.
 ## Privacy
 
 GGNORE Roller collects nothing. There is no account and no analytics.
+The desktop app asks GitHub once an hour if a new version is out.
 Your settings and saved rolls stay on your device. Links (an episode, the
 show's website or its donation page) open in your browser.
 
