@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Accelerometer } from 'expo-sensors'
 import * as Haptics from 'expo-haptics'
+import { buzz } from '../modules/knob-buzz'
 import html from './table-html'
 
 // Total force in g that counts as a shake, and the quiet time after one.
@@ -80,6 +81,8 @@ function Roller () {
     if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
     if (msg.type === 'back') return msg.handled || BackHandler.exitApp()
     if (msg.type === 'tap') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    // The FUN knob: weakest at 1 (and at Off), strongest at 10.
+    if (msg.type === 'knob') return buzz(0.1 + 0.09 * Math.max(1, msg.level))
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)

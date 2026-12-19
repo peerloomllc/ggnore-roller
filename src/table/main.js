@@ -15,9 +15,10 @@ import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
+import { createKnob } from './knob.js'
 import { showIntro, introDone } from './intro.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
-import { speak, setVoices, lineInfo } from './voices.js'
+import { speak, setVoices, setLaughing, lineInfo } from './voices.js'
 import art from '../voices/show.jpg'
 import { settleMoments, startMoments } from './moments.js'
 import { odds } from '../odds/index.js'
@@ -75,6 +76,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @media (prefers-reduced-motion: reduce) { .sec > div, .sec > div > div, .sec > button::after, .switch i, .switch i::after { transition: none; } }
   #said { position: fixed; left: 50%; bottom: calc(var(--kb, 0px) + 150px); transform: translate(-50%, 12px); max-width: min(92vw, 460px); display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(8, 20, 13, .88); color: #f4f1e6; text-decoration: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s, visibility .25s; z-index: 2; }
   #said.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+  /* Settings: keep the caption off the FUN knob. */
+  body:has(#style.open) #said { bottom: auto; top: calc(env(safe-area-inset-top) + 10px); }
   #said img { width: 40px; height: 40px; border-radius: 8px; flex: none; }
   #said b { display: block; font-size: 16px; }
   #said span { display: block; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -132,6 +135,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
     font: 15px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
   .sheet input::placeholder { color: rgba(255,255,255,.5); }
+  .dial { padding: 8px 4px 14px; text-align: center; font: 600 15px system-ui, sans-serif; }
+  .dial .ends { display: flex; justify-content: space-between; width: 230px; margin: -20px auto 4px; font-size: 13px; opacity: .7; }
+  #voices-level { font-size: 17px; color: #e0b84f; }
   .empty { opacity: .7; padding: 12px 4px; }
 </style>`)
 
@@ -168,7 +174,7 @@ document.body.innerHTML = `
       <div class="sec" id="sec-sound"><button type="button" aria-expanded="false" aria-controls="body-sound"><b>Sound</b><span id="sum-sound"></span></button>
         <div id="body-sound"><div>
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
-          <button type="button" class="switch" role="switch" id="style-voices">gg no re voices<i></i></button>
+          <div class="dial">How often the crew talks<div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="How often the crew talks" aria-valuemin="0" aria-valuemax="10"></div><div class="ends"><span>Never</span><span>Nonstop</span></div><b id="voices-level"></b></div>
         </div></div></div>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
@@ -424,8 +430,13 @@ document.addEventListener('click', e => {
 })
 
 // Dice skin, table, dice sounds and voice lines, kept on this device.
-let style = { dice: 'bone', table: 'pine', sound: true, voices: true }
+let style = { dice: 'bone', table: 'pine', sound: true, voices: 5 }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
+if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
+
+// What the knob says at each level. Words, as 0 to 10 reads like a volume.
+const HOW_OFTEN = ['Never', 'Hardly ever', 'Rarely', 'Now and then', 'Sometimes', 'Regularly', 'Often', 'Very often', 'A lot', 'Nearly nonstop', 'They won\u2019t shut up']
+const setKnob = createKnob($('style-voices'), level => { style.voices = level; applyStyle(); send({ type: 'knob', level }) }, setLaughing)
 
 function applyStyle () {
   table.setStyle(style)
@@ -435,7 +446,9 @@ function applyStyle () {
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
-  $('style-voices').setAttribute('aria-checked', style.voices)
+  setKnob(style.voices)
+  $('voices-level').textContent = HOW_OFTEN[style.voices]
+  $('style-voices').setAttribute('aria-valuetext', HOW_OFTEN[style.voices])
   $('sum-dice').textContent = skinById(style.dice).name
   $('sum-table').textContent = tableById(style.table).name
   $('sum-sound').textContent = style.sound && style.voices ? 'Dice and voices' : style.sound ? 'Dice only' : style.voices ? 'Voices only' : 'Off'
@@ -480,7 +493,6 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
-$('style-voices').onclick = () => { style.voices = !style.voices; applyStyle() }
 applyStyle()
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
