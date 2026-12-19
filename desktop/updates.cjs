@@ -6,7 +6,7 @@
 // Off in development runs unless GGNORE_ROLLER_UPDATE_LATEST_URL points at a
 // test release, and off with GGNORE_ROLLER_NO_UPDATE_CHECK=1.
 
-const { spawn } = require('node:child_process')
+const { execFileSync, spawn } = require('node:child_process')
 const { createUpdateChecker } = require('./vendor/peerloom-host/update-check')
 const { UpdateApplier } = require('./vendor/peerloom-host/update-apply')
 
@@ -50,6 +50,18 @@ function relaunch (app) {
   spawn('/bin/sh', ['-c', 'for f in /proc/$$/fd/*; do n=${f##*/}; [ "$n" -gt 2 ] 2>/dev/null && eval "exec $n>&-"; done; while kill -0 "$0" 2>/dev/null; do sleep 0.3; done; sleep 1; exec "$@"', String(process.pid), image, ...process.argv.slice(1)], { detached: true, stdio: 'ignore', env }).unref()
 }
 
+// Windows, installed for all users: the silent installer needs the admin prompt,
+// which only blinks in the taskbar once this app has closed, and the app stays
+// closed if nobody answers it. Those installs get the download link instead.
+// The key is electron-builder's, its id made from the appId in dist-desktop.mjs.
+function needsAdmin () {
+  if (process.platform !== 'win32') return false
+  try {
+    execFileSync('reg', ['query', 'HKLM\\Software\\c5a72882-0fe7-55fc-9f20-e87e9c803aba', '/v', 'InstallLocation'], { stdio: 'ignore', windowsHide: true })
+    return true
+  } catch { return false }
+}
+
 function startUpdates ({ app, onChange }) {
   if (!app.isPackaged && !process.env.GGNORE_ROLLER_UPDATE_LATEST_URL) return null
   const log = (event, data) => {
@@ -67,9 +79,10 @@ function startUpdates ({ app, onChange }) {
     // Windows: the installer is running and needs this copy gone.
     onQuit: () => setTimeout(() => app.quit(), 500)
   })
+  const manual = needsAdmin()
   return {
-    state: () => ({ update: checker.get(), apply: applier.getState() }),
-    apply: () => { applier.apply().then(onChange, onChange); onChange() }
+    state: () => ({ update: checker.get(), apply: manual ? { status: 'needs-manual' } : applier.getState() }),
+    apply: () => { if (manual) return; applier.apply().then(onChange, onChange); onChange() }
   }
 }
 

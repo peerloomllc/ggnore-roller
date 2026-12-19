@@ -53,7 +53,10 @@ app.whenReady().then(async () => {
     seen.push(await bar())
     await run("document.querySelector('#update button').click()")
     seen.push(await bar())
-    const barOk = seen.join(' / ') === 'hidden / GGNORE Roller 9.9.9 is out See what\u2019s new Update now / Downloading GGNORE Roller 9.9.9...'
+    update.apply = { status: 'needs-manual' }
+    win.webContents.send('update:changed')
+    seen.push(await bar())
+    const barOk = seen.join(' / ') === 'hidden / GGNORE Roller 9.9.9 is out See what\u2019s new Update now / Downloading GGNORE Roller 9.9.9... / GGNORE Roller 9.9.9 is out Download it'
     if (!barOk) failed = true
     console.log((barOk ? 'PASS' : 'FAIL') + ' update bar: ' + seen.join(' / '))
   } catch (err) {
