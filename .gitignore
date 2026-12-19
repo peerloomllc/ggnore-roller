@@ -28,3 +28,6 @@ scripts/.env
 
 # Release builds (scripts/release.sh)
 /dist/
+
+# Gradle output of the phone modules
+/modules/*/android/build/
