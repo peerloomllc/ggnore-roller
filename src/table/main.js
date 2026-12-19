@@ -107,7 +107,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #tray { gap: 2px; }
   #tray button { flex: 1 1 0; min-width: 0; padding: 0; background: none; color: rgba(255,255,255,.88); font-size: 15px; border-radius: 12px; }
   #tray button:active { background: rgba(255,255,255,.14); }
-  #tray button.clear { display: grid; place-items: center; color: #ff9a8a; }
+  #tray button.clear { display: grid; place-items: center; color: #ff2b2b; }
+  .sheet button.x { background: none; color: #ff2b2b; }
   .sheet button.del { background: rgba(255,110,110,.16); color: #ff9a8a; }
   .sheet button[type=submit] { background: #e0b84f; color: #1b1405; }
   .field { flex: 1; min-width: 0; position: relative; }
@@ -136,7 +137,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
-  <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint">Add dice below</div></div>
+  <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint"></div></div>
   <button id="open-style" class="icon" type="button" aria-label="Settings">${ICON.settings}</button>
   <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
   <button id="open-odds" class="icon" type="button" aria-label="Odds">${ICON.odds}</button>
@@ -149,7 +150,7 @@ document.body.innerHTML = `
     <div class="row" id="tray"></div>
   </div>
   <div class="sheet" id="saved">
-    <h2>Saved rolls <button class="wide" data-close>Close</button></h2>
+    <h2>Saved rolls <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <form class="row" id="save-form">
       <input id="save-name" placeholder="Name, like Longsword" autocomplete="off">
       <input id="save-roll" placeholder="Roll, like d20+5" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -158,7 +159,7 @@ document.body.innerHTML = `
     <div class="list" id="saved-list"></div>
   </div>
   <div class="sheet" id="style">
-    <h2>Settings <button class="wide" data-close>Close</button></h2>
+    <h2>Settings <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
       <div class="sec" id="sec-dice"><button type="button" aria-expanded="false" aria-controls="body-dice"><b>Dice</b><span id="sum-dice"></span></button>
         <div id="body-dice"><div><div class="chips" id="style-dice"></div></div></div></div>
@@ -173,11 +174,11 @@ document.body.innerHTML = `
     </div>
   </div>
   <div class="sheet" id="about">
-    <h2>About <button class="wide" data-close>Close</button></h2>
+    <h2>About <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
       <div class="head"><img id="show-art" alt="gg no re"><div class="name"><i>gg</i>no<i>re</i> Roller</div><div class="ver">Version ${VERSION}</div></div>
       <h3>The show</h3>
-      <p>gg no re is an RPG podcast: a group of friends, a pile of dice and 160+ episodes of plans going sideways. Every voice in this app is from the show. Tap a line while it plays to hear its episode.</p>
+      <p>gg no re is an RPG podcast that plays and reviews tabletop RPGs authentically. Every voiceline in this app is from the show. Tap a line when it plays to hear the episode it's from.</p>
       <div class="pair"><a class="btn" href="https://ggnorecast.com" target="_blank" rel="noopener">Listen</a><a class="btn" href="https://ggnorecast.com/contact/" target="_blank" rel="noopener">Contact the show</a></div>
       <div id="support">
         <h3>Support the show</h3>
@@ -189,7 +190,7 @@ document.body.innerHTML = `
     </div>
   </div>
   <div class="sheet" id="history">
-    <h2>This session <button class="wide" data-close>Close</button></h2>
+    <h2>This session <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list" id="history-list"></div>
   </div>`
 
@@ -310,7 +311,7 @@ clear.onclick = () => {
   $('roll').textContent = ''
   $('total').textContent = ''
   $('text').textContent = ''
-  hint('Add dice below')
+  hint('')
 }
 $('tray').appendChild(clear)
 
@@ -423,7 +424,7 @@ document.addEventListener('click', e => {
 })
 
 // Dice skin, table, dice sounds and voice lines, kept on this device.
-let style = { dice: 'classic', table: 'leather', sound: true, voices: true }
+let style = { dice: 'bone', table: 'pine', sound: true, voices: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 
 function applyStyle () {
@@ -510,7 +511,7 @@ window.addEventListener('keydown', e => {
 })
 window.dispatchEvent(new Event('resize'))
 
-const intro = (replay) => showIntro({ phone: !!window.ReactNativeWebView, talk: (m) => talk(m), replay })
+const intro = (replay) => showIntro({ talk: (m) => talk(m), replay })
 $('replay-intro').onclick = () => { close(); intro(true) }
 $('open-about').onclick = () => open('about')
 // Donation links are left out on iPhone (App Store guideline 3.1.1), as in the

@@ -1,7 +1,6 @@
 // First run: a welcome, five tour cards and a send-off, in the gg no re voice.
 // Shown once (remembered in localStorage); Settings can replay it.
-//   showIntro({ phone, talk, replay })
-//     phone   true in the phone app (shake to roll), false on desktop (space)
+//   showIntro({ talk, replay })
 //     talk    plays a voice line for a moment: 'hello' when the tour starts,
 //             'ready' when it ends
 //     replay  true from Settings; nothing is remembered then
@@ -22,21 +21,22 @@ const PIC = {
   voices: svg('<path d="M8 10h32v20H22l-9 8v-8H8z"/><path d="M16 20h.01M24 20h.01M32 20h.01" stroke-width="4"/>')
 }
 
-const cards = phone => [
-  { pic: 'dice', title: 'Grab some dice', body: 'Tap d4 through d% to add dice, or type a roll like 2d6+3. It does the math, so no counting on your fingers.' },
-  { pic: 'roll', title: 'Roll ’em', body: (phone ? 'Tap the table, hit the arrow or shake your phone.' : 'Click the table, hit the arrow or press space.') + ' Tap one die to reroll just that one. We saw that.' },
-  { pic: 'odds', title: 'Know how doomed you are', body: 'The chart button shows your exact odds before you roll. Knowledge is power. Usually not enough power.' },
-  { pic: 'saved', title: 'Keep the receipts', body: 'Bookmark the rolls you use a lot. History keeps every roll this session, for when someone says that didn’t happen.' },
-  { pic: 'voices', title: 'Unsolicited commentary', body: 'Nat 20s, nat 1s and other big moments get a line from the gg no re crew. Too much? Turn the fun dial down to 0 in Settings. We won’t be offended. Much.' }
+const CARDS = [
+  { pic: 'dice', title: 'Grab some dice', body: 'Tap d4 through d% to add dice, or type an expression like 2d6+2. Press the X to clear everything.' },
+  { pic: 'roll', title: 'Roll ’em', body: 'Click the table, hit the arrow, press space, or shake your phone to roll the dice. Tap a single die to reroll it.' },
+  { pic: 'odds', title: 'Tell me the odds', body: 'The chart button shows the stats for your current roll.' },
+  { pic: 'saved', title: 'Bookmarks & History', body: 'Bookmark the rolls you use a lot. The history menu shows you every roll this session.' },
+  { pic: 'voices', title: 'Unsolicited commentary', body: 'Nat 20s, nat 1s, and other random rolls get a voiceline from the show. You can click the popup to listen to the episode from which it was clipped. Too much fun for you? Turn it down to zero in the settings.' }
 ]
 
 const CSS = `
   #intro { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #0b0b0b; color: #f4f1e6;
     padding: calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px); box-sizing: border-box; text-align: center; }
   #intro .body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-  #intro .mark { font: 900 64px/1 system-ui, sans-serif; letter-spacing: -2px; }
+  #intro .mark { position: relative; font: 900 64px/1 system-ui, sans-serif; letter-spacing: -2px; }
   #intro .mark .g { color: #1fb31f; }
-  #intro .mark small { display: block; font-size: 18px; font-weight: 600; letter-spacing: 6px; text-transform: uppercase; opacity: .6; margin-top: 6px; }
+  #intro .mark small { position: absolute; font-size: 18px; line-height: 1; font-weight: 600; letter-spacing: 6px; opacity: .6; }
+  #intro .mark i { display: inline-block; }
   #intro h1 { font-size: 28px; margin: 8px 0 0; }
   #intro h2 { font-size: 24px; margin: 0; }
   #intro p { margin: 0; max-width: 360px; font-size: 16px; line-height: 1.45; opacity: .8; }
@@ -58,14 +58,37 @@ const CSS = `
   @media (prefers-reduced-motion: reduce) { #intro .rise, #intro .spin { animation: none; } #intro .dots span { transition: none; } }
 `
 
-export function showIntro ({ phone, talk, replay = false }) {
+// ROLLER starts under the left edge of the "n", below it by twice the gap
+// between the "g" and the "n". Letters are measured, as each system has its
+// own font; the empty <i> marks where a line's letters stand.
+function placeRoller (mark) {
+  const small = mark.querySelector('small')
+  const [logo, sub] = mark.querySelectorAll('i')
+  const g2d = document.createElement('canvas').getContext('2d')
+  const ink = (el, letter) => {
+    const s = getComputedStyle(el)
+    g2d.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+    return g2d.measureText(letter)
+  }
+  const g = ink(mark, 'g')
+  const n = ink(mark, 'n')
+  const r = ink(small, 'R')
+  // On iPhone the letters touch, so the gap is at least 4 px.
+  const gap = Math.max(4, g.width - g.actualBoundingBoxRight - n.actualBoundingBoxLeft + parseFloat(getComputedStyle(mark).letterSpacing))
+  const top = logo.offsetTop + 2 * gap + r.actualBoundingBoxAscent - sub.offsetTop
+  small.style.left = logo.offsetLeft - n.actualBoundingBoxLeft + r.actualBoundingBoxLeft + 'px'
+  small.style.top = top + 'px'
+  mark.style.height = top + small.offsetHeight + 'px'
+}
+
+export function showIntro ({ talk, replay = false }) {
   if (!document.getElementById('intro-css')) {
     const style = document.createElement('style')
     style.id = 'intro-css'
     style.textContent = CSS
     document.head.appendChild(style)
   }
-  const list = cards(phone)
+  const list = CARDS
   const box = document.createElement('div')
   box.id = 'intro'
   box.setAttribute('role', 'dialog')
@@ -89,14 +112,15 @@ export function showIntro ({ phone, talk, replay = false }) {
     if (card === -1) {
       box.innerHTML = `
         <div class="body">
-          <div class="mark spin"><span class="g">gg</span>no<span class="g">re</span><small>Roller</small></div>
+          <div class="mark spin"><span class="g">gg</span><i></i>no<span class="g">re</span><small><i></i>ROLLER</small></div>
           <h1 class="rise d1">Roll for initiative.</h1>
-          <p class="rise d2">A dice roller for people who blame the dice. Quick tour before someone asks what your AC is?</p>
+          <p class="rise d2">A 3D dice roller with integrated stats, saved rolls, and optional voice lines from our podcast.</p>
         </div>
         <div class="foot">
           <button type="button" class="one go" data-act="next">Show me</button>
-          <button type="button" class="plain" data-act="skip">Skip, I know dice</button>
+          <button type="button" class="plain" data-act="skip">Skip</button>
         </div>`
+      placeRoller(box.querySelector('.mark'))
     } else {
       const c = list[card]
       const last = card === list.length - 1
@@ -110,7 +134,7 @@ export function showIntro ({ phone, talk, replay = false }) {
           <div class="dots" aria-label="Card ${card + 1} of ${list.length}">${list.map((_, k) => `<span class="${k === card ? 'on' : ''}"></span>`).join('')}</div>
           <div class="pair">
             <button type="button" data-act="back">Back</button>
-            <button type="button" class="go" data-act="next">${last ? 'Let’s roll' : 'Next'}</button>
+            <button type="button" class="go" data-act="next">${last ? 'Roll Tide' : 'Next'}</button>
           </div>
           <button type="button" class="plain" data-act="skip" style="visibility: ${last ? 'hidden' : 'visible'}">Skip</button>
         </div>`

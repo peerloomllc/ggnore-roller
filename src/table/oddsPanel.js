@@ -34,7 +34,7 @@ const panel = document.createElement('div')
 panel.className = 'sheet'
 panel.id = 'odds'
 panel.innerHTML = `
-  <h2>Odds <button class="wide" data-close>Close</button></h2>
+  <h2>Odds <button class="icon x" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
   <div class="list">
     <form class="row" id="odds-form">
       <input id="odds-a" placeholder="Roll, like 2d6+3" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -48,7 +48,7 @@ panel.innerHTML = `
     <div class="readout" id="odds-readout">Tap a bar to see its chance.</div>
     <div class="facts" id="odds-facts"></div>
     <div class="need">Need at least <input id="odds-need" type="number" inputmode="numeric"> <span id="odds-need-out"></span></div>
-    <button class="wide" type="button" id="odds-table-toggle">Show as a table</button>
+    <button class="wide" type="button" id="odds-table-toggle">Show Table</button>
     <div id="odds-table"></div>
   </div>`
 document.body.appendChild(panel)
@@ -165,7 +165,7 @@ $('odds-graph').addEventListener('pointermove', onPoint)
 function table () {
   const box = $('odds-table')
   box.replaceChildren()
-  $('odds-table-toggle').textContent = showTable ? 'Hide the table' : 'Show as a table'
+  $('odds-table-toggle').textContent = showTable ? 'Hide Table' : 'Show Table'
   if (!showTable || !series.length) return
   const lo = Math.min(...series.map(s => s.odds.min))
   const hi = Math.max(...series.map(s => s.odds.max))
