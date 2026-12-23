@@ -19,6 +19,7 @@ import { createKnob } from './knob.js'
 import { startUpdateBar } from './updateBar.js'
 import { watchEpisodes } from './episodes.js'
 import { showIntro, introDone } from './intro.js'
+import { startNotes } from './notes.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, setLaughing, lineInfo } from './voices.js'
 import art from '../voices/show.jpg'
@@ -103,6 +104,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #about .ver { font-size: 13px; opacity: .6; }
   #about h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; text-align: left; }
   #about p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; opacity: .85; text-align: left; }
+  #about .ver button { height: auto; padding: 8px 4px; background: none; color: #e0b84f; font: inherit; }
+  #notes { max-height: 85%; }
+  #notes h3 { margin: 12px 0 6px; font-size: 14px; color: #e0b84f; opacity: 1; text-align: center; }
+  #notes h4 { margin: 16px 0 0; font-size: 17px; text-align: center; }
+  #notes ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+  #notes li { margin-bottom: 8px; color: rgba(255,255,255,.8); }
+  #notes li b { color: #fff; }
+  #notes .ok { flex: none; margin-top: 12px; background: #e0b84f; color: #1b1405; }
   .pair { display: flex; gap: 10px; margin-bottom: 16px; }
   .pair > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
   a.btn { height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: #fff; font: 600 14px system-ui, sans-serif; text-decoration: none; }
@@ -203,7 +212,7 @@ document.body.innerHTML = `
   <div class="sheet" id="about">
     <h2>About <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
-      <div class="head"><img id="show-art" alt="gg no re"><div class="name"><i>gg</i>no<i>re</i> Roller</div><div class="ver">Version ${VERSION}</div></div>
+      <div class="head"><img id="show-art" alt="gg no re"><div class="name"><i>gg</i>no<i>re</i> Roller</div><div class="ver">Version ${VERSION} · <button type="button" id="open-notes">What’s new</button></div></div>
       <h3>The show</h3>
       <p>gg no re is an RPG podcast that plays and reviews tabletop RPGs authentically. Every voiceline in this app is from the show. Tap a line when it plays to hear the episode it's from.</p>
       <div class="pair"><a class="btn" href="https://ggnorecast.com" target="_blank" rel="noopener">Listen</a><a class="btn" href="https://ggnorecast.com/contact/" target="_blank" rel="noopener">Contact the show</a></div>
@@ -215,6 +224,11 @@ document.body.innerHTML = `
       <h3>The app</h3>
       <div class="pair"><button type="button" id="replay-intro">Replay the intro</button><a class="btn" href="https://peerloomllc.com" target="_blank" rel="noopener">Made by PeerLoom</a></div>
     </div>
+  </div>
+  <div class="sheet" id="notes" role="dialog" aria-label="What’s new">
+    <h2>What’s new <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
+    <div class="list"></div>
+    <button type="button" class="ok" data-close>OK</button>
   </div>
   <div class="sheet" id="history">
     <h2>This session <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
@@ -524,7 +538,7 @@ const card = $('episode')
 card.querySelector('img').src = art
 card.querySelector('button').onclick = card.querySelector('a').onclick = () => { card.hidden = true }
 async function tellEpisode ({ title, url }) {
-  while (document.getElementById('intro')) await new Promise(resolve => setTimeout(resolve, 500))
+  while (document.getElementById('intro') || $('notes').classList.contains('open')) await new Promise(resolve => setTimeout(resolve, 500))
   card.querySelector('span').textContent = title
   card.querySelector('a').href = url
   card.hidden = false
@@ -575,6 +589,15 @@ $('open-about').onclick = () => open('about')
 // Donation links are left out on iPhone (App Store guideline 3.1.1), as in the
 // other PeerLoom apps.
 if (window.ggnorePlatform === 'ios') $('support').remove()
+// The release notes, once after an update: they wait for the table to be free.
+startNotes({
+  box: $('notes'),
+  link: $('open-notes'),
+  version: VERSION,
+  used: introDone(),
+  open: () => { close(); $('notes').classList.add('open') },
+  free: () => !staged && !table.rolling && card.hidden && !document.querySelector('#intro, .sheet.open')
+})
 if (!introDone()) intro(false)
 startUpdateBar($('update'))
 

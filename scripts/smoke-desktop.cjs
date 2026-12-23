@@ -94,6 +94,22 @@ app.whenReady().then(async () => {
     await step('switched on', look(), 'Fourth https://example.com/e4')
     await step('silent with the dial at 0', run('window.ggnore.line'), null)
     if (!failed) console.log('PASS new episode: ' + steps.join(', '))
+    // The release notes: once after an update, not at the next start, and every
+    // version from About.
+    const notes = () => run("(async () => { await new Promise(resolve => setTimeout(resolve, 1200)); const n = document.getElementById('notes'); return n.classList.contains('open') ? 'open' : 'closed' })()")
+    const notesSeen = [await notes()]
+    await run("localStorage.setItem('ggnore.whatsNew', '1.0.0')")
+    await reopen()
+    notesSeen.push(await notes())
+    await press('#notes .ok')
+    notesSeen.push(await notes())
+    await reopen()
+    notesSeen.push(await notes())
+    await press('#open-notes')
+    notesSeen.push(await run("document.getElementById('notes').innerText.includes('1.0.0') ? 'all' : 'some'"))
+    const notesOk = notesSeen.join(' / ') === 'closed / open / closed / closed / all'
+    if (!notesOk) failed = true
+    console.log((notesOk ? 'PASS' : 'FAIL') + ' release notes: ' + notesSeen.join(' / '))
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)
