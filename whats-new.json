@@ -1,0 +1,63 @@
+[
+  {
+    "version": "1.0.2",
+    "sections": [
+      {
+        "title": "New features",
+        "items": [
+          "**Hear about new episodes.** When a new episode of the gg no re podcast is out, a card tells you once and you can listen right away. You can turn it off in Settings",
+          "**Updates on computers.** The desktop app now tells you when a new version is out, and can install it for you"
+        ]
+      },
+      {
+        "title": "Improvements",
+        "items": [
+          "**Clearer updates on Windows.** If GGNORE Roller is installed for everyone on the computer, you get a download link instead of an update that could seem to stop halfway"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.0.1",
+    "sections": [
+      {
+        "title": "New features",
+        "items": [
+          "**The FUN knob.** Choose how often the gg no re crew talks. In Settings > Sound, hold the d20 and turn it from 0 (Never) all the way to 11 (They won't shut up). It laughs while you turn it, and on phones it buzzes too"
+        ]
+      },
+      {
+        "title": "Improvements",
+        "items": [
+          "**A new starting look.** New installs start with bone dice on a pine table. If you already have the app, your dice and table stay as they are",
+          "**Clearer intro.** The quick tour now gets straight to the point. Replay it any time from Settings > About",
+          "**Easier to close.** Every menu now closes with a red X, and the X that clears your dice is brighter",
+          "**A cleaner table.** The \"Add dice below\" text is gone"
+        ]
+      },
+      {
+        "title": "Privacy",
+        "items": [
+          "**One less permission on Android.** The app no longer asks for access to your physical activity. Shake to roll works without it"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "sections": [
+      {
+        "title": "New features",
+        "items": [
+          "**Real 3D dice.** d4 to d20 and d% that bounce and settle. The face that lands up is your roll",
+          "**Type any roll.** 2d6+3, d20 advantage, 4d6 drop lowest. Tap the table, tap the arrow or shake your phone to roll",
+          "**Know your odds.** See the chance of every total, the average and the chance of beating a number",
+          "**Saved rolls and history.** Keep your attack and your fireball one tap away",
+          "**gg no re voices.** Big moments get a line from the show. Turn the fun dial down to 0 if it's too much",
+          "**Make it yours.** 8 dice looks and 9 tables, from a leather battle mat to hex maps",
+          "**No strings.** No account, no ads, no tracking, and it works offline"
+        ]
+      }
+    ]
+  }
+]
