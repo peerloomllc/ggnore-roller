@@ -29,6 +29,7 @@
     "plugins": [
       "./plugins/with-android-debug-standalone.cjs",
       "./plugins/with-ios-scene-lifecycle.cjs",
+      "./plugins/with-android-no-dependency-list.js",
       "./plugins/with-android-release-signing.js"
     ],
     "icon": "./assets/icon.png",
