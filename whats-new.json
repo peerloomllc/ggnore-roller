@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.3",
+    "sections": [
+      {
+        "title": "New features",
+        "items": [
+          "After an update, GGNORE Roller now shows you what's new. You can read it again any time under About."
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.0.2",
     "sections": [
       {
