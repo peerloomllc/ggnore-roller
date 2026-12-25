@@ -16,6 +16,7 @@ const MODES = [['exactly', 'Exactly'], ['atLeast', 'At least'], ['atMost', 'At m
 document.head.insertAdjacentHTML('beforeend', `<style>
   #odds { box-sizing: border-box; max-height: min(92%, calc(100% - env(safe-area-inset-top) - 62px)); } /* below the corner buttons */
   #odds .list { display: flex; flex-direction: column; gap: 10px; }
+  #odds .list > * { flex: none; } /* scroll, do not squash */
   #odds .tabs { display: flex; gap: 6px; }
   #odds .tabs button { flex: 1; height: 36px; background: rgba(255,255,255,.08); }
   #odds .tabs button.on { background: #2e6b45; }
