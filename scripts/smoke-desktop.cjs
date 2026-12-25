@@ -60,6 +60,14 @@ app.whenReady().then(async () => {
     const symbolsOk = symbols && symbols.roll === '1 green, 1 purple' && /^It (works|fails): /.test(symbols.text) && symbolsShown.startsWith(symbols.text + ' / ')
     if (!symbolsOk) failed = true
     console.log((symbolsOk ? 'PASS' : 'FAIL') + ' symbol dice: ' + (symbols && symbols.roll) + ' -> ' + symbolsShown)
+    const symbolOdds = await run(`(() => {
+      document.getElementById('open-odds').click()
+      document.getElementById('odds-a').value = '2 green, 1 purple'
+      document.getElementById('odds-form').requestSubmit()
+      return document.querySelector('#odds-symbols tr').textContent + ' / ' + getComputedStyle(document.getElementById('odds-tabs')).display
+    })()`)
+    if (symbolOdds !== 'It works58% / none') failed = true
+    console.log((symbolOdds === 'It works58% / none' ? 'PASS' : 'FAIL') + ' symbol odds: 2 green, 1 purple = ' + symbolOdds)
     const bar = () => run("(async () => { await new Promise(resolve => setTimeout(resolve, 300)); const b = document.getElementById('update'); return b.hidden ? 'hidden' : b.innerText.replace(/\\s+/g, ' ').trim() })()")
     const seen = [await bar()]
     update = { update: { available: true, latest: '9.9.9', htmlUrl: 'https://example.com/' }, apply: { status: 'idle' } }

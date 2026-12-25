@@ -1,8 +1,11 @@
 // The Odds panel: the chances for a roll, as a graph and as a table, with
-// an optional second roll to compare against.
+// an optional second roll to compare against. Symbol dice get their own
+// chances (it works, with advantage or threat) over the same graph.
 
 import { odds, chanceAtLeast } from '../odds/dist.js'
-import { notation } from './rolls.js'
+import { symbolOdds } from '../odds/symbols.js'
+import { notation, rollFrom } from './rolls.js'
+import { parseSymbols } from './symbols.js'
 import { parse } from '../odds/parse.js'
 import { drawGraph, pct } from './graph.js'
 
@@ -11,7 +14,7 @@ const COLORS = ['#338ced', '#e76624']
 const MODES = [['exactly', 'Exactly'], ['atLeast', 'At least'], ['atMost', 'At most']]
 
 document.head.insertAdjacentHTML('beforeend', `<style>
-  #odds { max-height: 88%; }
+  #odds { box-sizing: border-box; max-height: min(92%, calc(100% - env(safe-area-inset-top) - 62px)); } /* below the corner buttons */
   #odds .list { display: flex; flex-direction: column; gap: 10px; }
   #odds .tabs { display: flex; gap: 6px; }
   #odds .tabs button { flex: 1; height: 36px; background: rgba(255,255,255,.08); }
@@ -27,6 +30,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #odds .need input { flex: 0 0 72px; }
   #odds table { border-collapse: collapse; font-size: 13px; width: 100%; }
   #odds td, #odds th { padding: 4px 6px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.08); }
+  #odds.symbols .numbers { display: none; }
+  #odds:not(.symbols) #odds-symbols { display: none; }
+  #odds #odds-symbols table { font-size: 15px; }
+  #odds #odds-symbols td:first-child, #odds #odds-symbols th:first-child { text-align: left; }
+  #odds #odds-symbols tr.main td { font-weight: 700; }
+  #odds #odds-symbols tr.part td:first-child { padding-left: 20px; }
+  #odds #odds-symbols tr.part td { opacity: .8; }
+  #odds #odds-symbols p { margin: 12px 0 0; font-size: 14px; }
   #odds .error { color: #ff8a80; font-size: 14px; }
 </style>`)
 
@@ -42,14 +53,15 @@ panel.innerHTML = `
       <button class="wide" type="submit">Show</button>
     </form>
     <div class="error" id="odds-error"></div>
-    <div class="tabs" id="odds-tabs"></div>
+    <div class="tabs numbers" id="odds-tabs"></div>
+    <div id="odds-symbols"></div>
     <div class="legend" id="odds-legend"></div>
     <canvas id="odds-graph" role="img"></canvas>
     <div class="readout" id="odds-readout">Tap a bar to see its chance.</div>
     <div class="facts" id="odds-facts"></div>
-    <div class="need">Need at least <input id="odds-need" type="number" inputmode="numeric"> <span id="odds-need-out"></span></div>
-    <button class="wide" type="button" id="odds-table-toggle">Show Table</button>
-    <div id="odds-table"></div>
+    <div class="need numbers">Need at least <input id="odds-need" type="number" inputmode="numeric"> <span id="odds-need-out"></span></div>
+    <button class="wide numbers" type="button" id="odds-table-toggle">Show Table</button>
+    <div class="numbers" id="odds-table"></div>
   </div>`
 document.body.appendChild(panel)
 
@@ -72,6 +84,8 @@ export function openOdds (rollText) {
   if (!panel.isConnected) document.body.appendChild(panel)
   for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open')
   if (rollText) $('odds-a').value = rollText
+  // A roll of the other sort left over to compare with is no use.
+  if (!parseSymbols($('odds-a').value) !== !parseSymbols($('odds-b').value)) $('odds-b').value = ''
   panel.classList.add('open')
   update()
 }
@@ -85,8 +99,16 @@ window.addEventListener('resize', () => { if (panel.classList.contains('open')) 
 function update () {
   $('odds-error').textContent = ''
   const texts = [$('odds-a').value.trim(), $('odds-b').value.trim()].filter(Boolean)
+  const symbols = texts.length > 0 && !!parseSymbols(texts[0])
+  panel.classList.toggle('symbols', symbols)
   try {
-    series = texts.map((t, i) => ({ name: notation(parse(t)), color: COLORS[i], odds: odds(t), text: t }))
+    if (texts.some(t => !!parseSymbols(t) !== symbols)) throw new Error('Symbol dice only compare with symbol dice')
+    series = texts.map((t, i) => {
+      if (!symbols) return { name: notation(parse(t)), color: COLORS[i], odds: odds(t), text: t }
+      const terms = rollFrom(t)
+      const chances = symbolOdds(terms)
+      return { name: notation(terms), color: COLORS[i], odds: chances.left, chances, text: t }
+    })
   } catch (err) {
     series = []
     $('odds-error').textContent = err.message
@@ -102,19 +124,15 @@ function draw () {
   if (!series.length) {
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
     $('odds-facts').textContent = ''
+    $('odds-symbols').textContent = ''
     $('odds-table').replaceChildren()
     return
   }
+  if (series[0].chances) return drawSymbols()
   // The bell curve only means something once two or more dice add up.
   const curve = series.length === 1 && parse(series[0].text).reduce((n, t) => n + (t.keep || 0), 0) >= 2
   hit = drawGraph(canvas, { series, mode, curve })
-  // A key only when two rolls share the graph.
-  for (const s of series.length > 1 ? series : []) {
-    const span = document.createElement('span')
-    span.style.setProperty('--c', s.color)
-    span.textContent = s.name
-    legend.appendChild(span)
-  }
+  key()
   if (curve && mode === 'exactly') {
     const span = document.createElement('span')
     span.className = 'curve'
@@ -137,6 +155,37 @@ function draw () {
   table()
 }
 
+// A key only when two rolls share the graph.
+function key () {
+  for (const s of series.length > 1 ? series : []) {
+    const span = document.createElement('span')
+    span.style.setProperty('--c', s.color)
+    span.textContent = s.name
+    $('odds-legend').appendChild(span)
+  }
+}
+
+function drawSymbols () {
+  key()
+  const canvas = $('odds-graph')
+  hit = drawGraph(canvas, { series, mode: 'exactly' })
+  canvas.setAttribute('aria-label', 'Chances of successes left over for ' + series.map(s => s.name).join(' and '))
+  $('odds-readout').textContent = 'Tap a bar to see its chance.'
+  $('odds-facts').textContent = ''
+  const row = (kind, label, of) => {
+    const chances = series.map(s => of(s.chances))
+    if (chances.every(p => p === null)) return ''
+    return `<tr class="${kind}"><td>${label}</td>${chances.map(p => `<td>${pct(p || 0)}</td>`).join('')}</tr>`
+  }
+  const half = (label, side) => row('main', label, c => c[side].all) + row('part', 'with advantage', c => c[side].advantage) +
+    row('part', 'with threat', c => c[side].threat) + row('part', 'with neither', c => c[side].neither)
+  $('odds-symbols').innerHTML = '<table>' +
+    (series.length > 1 ? '<tr><th></th>' + series.map(s => `<th>${esc(s.name)}</th>`).join('') + '</tr>' : '') +
+    half('It works', 'works') + half('It fails', 'fails') +
+    row('main', 'At least one GG', c => c.gg) + row('main', 'At least one NO RE', c => c.noRe) +
+    '</table><p>Successes left over (below 0: failures)</p>'
+}
+
 function need () {
   const target = Number($('odds-need').value)
   $('odds-need-out').textContent = $('odds-need').value === '' ? '' : series.map(s =>
@@ -145,12 +194,14 @@ function need () {
 
 function readout (total) {
   if (total === null) return
+  const what = !series[0].chances ? total : total < 0 ? -total + ' Failure' : total ? total + ' Success' : 'Neither'
   $('odds-readout').textContent = series.map(s => {
     const o = s.odds
     const i = total - o.min
     const ex = i >= 0 && i < o.totals.length ? o.exactly[i] : 0
     const least = i <= 0 ? 1 : i >= o.totals.length ? 0 : o.atLeast[i]
     const most = i < 0 ? 0 : i >= o.totals.length ? 1 : o.atMost[i]
+    if (s.chances) return (series.length > 1 ? s.name + ': ' : '') + what + ' ' + pct(ex, 0) + (total > 0 ? ', ' + total + ' or more ' + pct(least, 0) : '')
     return (series.length > 1 ? s.name + ': ' : '') + total + ' exactly ' + pct(ex, 0) + ', ' + total + ' or more ' + pct(least, 0) + ', ' + total + ' or less ' + pct(most, 0)
   }).join(' · ')
 }
