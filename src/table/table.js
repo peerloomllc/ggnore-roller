@@ -10,6 +10,7 @@ import * as CANNON from 'cannon-es'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { shape, faceNormal, centroid } from './shapes.js'
 import { skinById, tableById } from './looks.js'
+import { SYMBOL_DICE, paintFace } from './symbols.js'
 
 const WALL_HEIGHT = 12
 const STEP = 1 / 60
@@ -107,9 +108,14 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     dice.forEach((d, i) => place(d, i, false))
   }
 
+  // A symbol die's colour says which die it is, so skins leave it alone.
+  function colorOf (kind, i) {
+    return SYMBOL_DICE[kind] ? SYMBOL_DICE[kind].color : skin.colors[(i * 4 + kind.length) % skin.colors.length]
+  }
+
   function makeDie (kind, i) {
     const s = shape(kind)
-    const color = skin.colors[(i * 4 + kind.length) % skin.colors.length]
+    const color = colorOf(kind, i)
     const mesh = new THREE.Mesh(dieGeometry(s), dieMaterials(s, skin, color))
     mesh.castShadow = true
     scene.add(mesh)
@@ -170,7 +176,7 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     floor.material.roughness = look.roughness
     floor.material.needsUpdate = true
     dice.forEach((d, i) => {
-      d.color = skin.colors[(i * 4 + d.kind.length) % skin.colors.length]
+      d.color = colorOf(d.kind, i)
       d.mesh.material = dieMaterials(d.shape, skin, d.color)
     })
   }
@@ -363,6 +369,7 @@ function innerRadius (flat) {
 
 const textures = new Map()
 function dieMaterials (s, skin, color) {
+  if (SYMBOL_DICE[s.kind]) skin = skinById('classic')
   return s.faces.map((f, fi) => {
     const n = faceNormal(s.vertices, f)
     const pts = f.map(i => s.vertices[i])
@@ -387,7 +394,9 @@ function faceTexture (s, f, fi, uv, inner, skin, color) {
   g.fillStyle = skin.ink
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  if (s.corners) {
+  if (SYMBOL_DICE[s.kind]) {
+    paintFace(g, s.labels[fi], size, size * inner, SYMBOL_DICE[s.kind].ink)
+  } else if (s.corners) {
     // d4: each corner's number sits near that corner, upright towards it.
     f.forEach((vi, j) => {
       const [u, v] = uv[j]
