@@ -34,7 +34,8 @@ export function parseSymbols (text) {
 }
 
 // labels: the symbols on each die's top face, like ['SA', '', 'F'].
-// Returns { left, works, text }: left is [[symbol, how many]] after cancelling.
+// Returns { left, works, text, crit }: left is [[symbol, how many]] after
+// cancelling, crit is 'gg' or 'nore' when one shows (GG wins if both do).
 export function resultOf (labels) {
   const all = labels.join('')
   const n = s => all.split(s).length - 1
@@ -47,7 +48,7 @@ export function resultOf (labels) {
   ].filter(([, many]) => many)
   const works = success > 0
   const words = left.map(([s, many]) => many + ' ' + NAMES[s]).join(', ')
-  return { left, works, text: (works ? 'It works: ' : 'It fails: ') + (words || 'nothing left over') }
+  return { left, works, text: (works ? 'It works: ' : 'It fails: ') + (words || 'nothing left over'), crit: n('G') ? 'gg' : n('N') ? 'nore' : null }
 }
 
 export const isGood = symbol => 'SAG'.includes(symbol)

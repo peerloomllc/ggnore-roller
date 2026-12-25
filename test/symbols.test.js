@@ -24,15 +24,16 @@ test('how often each symbol is on each die', () => {
 })
 
 test('symbols cancel out', () => {
-  assert.deepEqual(resultOf(['SS', 'SA', 'F', 'TT']), { left: [['S', 2], ['T', 1]], works: true, text: 'It works: 2 Success, 1 Threat' })
-  assert.deepEqual(resultOf(['A', 'F']), { left: [['F', 1], ['A', 1]], works: false, text: 'It fails: 1 Failure, 1 Advantage' })
-  assert.deepEqual(resultOf(['S', 'F', 'A', 'T', '']), { left: [], works: false, text: 'It fails: nothing left over' })
+  assert.deepEqual(resultOf(['SS', 'SA', 'F', 'TT']), { left: [['S', 2], ['T', 1]], works: true, text: 'It works: 2 Success, 1 Threat', crit: null })
+  assert.deepEqual(resultOf(['A', 'F']), { left: [['F', 1], ['A', 1]], works: false, text: 'It fails: 1 Failure, 1 Advantage', crit: null })
+  assert.deepEqual(resultOf(['S', 'F', 'A', 'T', '']), { left: [], works: false, text: 'It fails: nothing left over', crit: null })
   assert.equal(resultOf(['', '']).works, false)
 })
 
 test('GG is also a success and NO RE also a failure, and neither removes the other', () => {
   assert.equal(resultOf(['G']).text, 'It works: 1 GG, 1 Success')
   assert.equal(resultOf(['N']).text, 'It fails: 1 NO RE, 1 Failure')
+  assert.deepEqual([['G'], ['N', 'S'], ['N', 'G']].map(l => resultOf(l).crit), ['gg', 'nore', 'gg'])
   assert.equal(resultOf(['G', 'N', 'S']).text, 'It works: 1 GG, 1 NO RE, 1 Success')
 })
 

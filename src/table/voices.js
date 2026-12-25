@@ -19,6 +19,7 @@ import { talkativeness } from './moments.js'
 //   first      the first roll since the app opened
 //   nat20      a kept d20 shows 20
 //   nat1       a kept d20 shows 1
+//   nore       NO RE on a symbol die (nat1 lines that do not say "one")
 //   nat1again  a natural 1 right after a natural 1
 //   max        the highest possible total (2 or more dice, or no d20)
 //   min        the lowest possible total (2 or more dice, no d20)
@@ -44,12 +45,12 @@ const CLIPS = {
   c015: ['We have horses.', ['any']],
   c016: ['Hello there, friends!', ['first', 'hello']],
   c018: ['Oh, you have inspiration.', ['advantage']],
-  c019: ['Run away!', ['nat1']],
+  c019: ['Run away!', ['nat1', 'nore']],
   c020: ['So ready, here\'s the damage', ['damage']],
   c021: ['I\'m never ready.', ['start']],
   c023: ['Roll Tide.', ['nat20', 'start']],
   c025: ['Boom!', ['nat20', 'high']],
-  c026: ['What a loser.', ['nat1', 'min']],
+  c026: ['What a loser.', ['nat1', 'nore', 'min']],
   c028: ['But that\'s it.', ['low']],
   c032: ['Freak-o!', ['first']],
   c038: ['In my mouth!', ['any']],
@@ -58,14 +59,14 @@ const CLIPS = {
   c047: ['Roll initiative.', ['initiative']],
   c049: ['Hey, ghost!', ['any']],
   c050: ['I\'m not even wearing pants', ['any']],
-  c054: ['Oh, no!', ['nat1']],
+  c054: ['Oh, no!', ['nat1', 'nore']],
   c055: ['Come on, good brother.', ['start']],
   c056: ['Do it live!', ['start', 'ready']],
   c057: ['We win!', ['nat20']],
   c058: ['Come on, guys, do something.', ['low']],
   c064: ['Oh, snap.', ['nat20', 'high']],
-  c065: ['Stop it.', ['nat1', 'clear']],
-  c066: ['Squirtle, no.', ['nat1']],
+  c065: ['Stop it.', ['nat1', 'nore', 'clear']],
+  c066: ['Squirtle, no.', ['nat1', 'nore']],
   c067: ['All right, seven again.', ['seven']],
   c068: ['Chew in your Cheetos again.', ['again']],
   c071: ['Roll two. So I started blast!', ['two']],
@@ -73,7 +74,7 @@ const CLIPS = {
   c073: ['Oh, wait.', ['clear']],
   c074: ['What you buying?', ['shop']],
   c081: ['Do it again.', ['reroll']],
-  c090: ['Aw, dang it!', ['nat1', 'low']],
+  c090: ['Aw, dang it!', ['nat1', 'nore', 'low']],
   c091: ['They\'re gonna be pissed.', ['high']],
   c093: ['That\'s what I always say.', ['any']],
   c095: ['Reduce.', ['low']],
@@ -82,7 +83,7 @@ const CLIPS = {
   c105: ['Yeah, he\'s dead.', ['high', 'max']],
   c107: ['Woo! Maximum damage!', ['max']],
   c110: ['Mage hand.', ['reroll']],
-  c111: ['Blood fell out', ['nat1']],
+  c111: ['Blood fell out', ['nat1', 'nore']],
   c114: ['It\'s a... Oh!', ['nat20']],
   c121: ['Didn\'t think so', ['low', 'min']],
   c125: ['Oh, he got it.', ['high']],
@@ -90,13 +91,13 @@ const CLIPS = {
   c134: ['Now we have to roll initiative.', ['initiative']],
   c137: ['Because of the implication.', ['any']],
   c140: ['Kobe!', ['nat20']],
-  c143: ['Oh, come on.', ['nat1', 'low']],
-  c146: ['Can\'t open the doors.', ['nat1']],
+  c143: ['Oh, come on.', ['nat1', 'nore', 'low']],
+  c146: ['Can\'t open the doors.', ['nat1', 'nore']],
   c149: ['Roll a one. One.', ['nat1']],
   c154: ['Let\'s do it.', ['start', 'ready']],
   c155: ['At least you\'re honest.', ['low', 'min']],
   c157: ['It\'s got the juice!', ['nat20', 'max']],
-  c161: ['It\'ll never happen again.', ['nat1']],
+  c161: ['It\'ll never happen again.', ['nat1', 'nore']],
   c162: ['And roll a one again.', ['nat1again']],
   c163: ['Ooh.', ['high']],
   c165: ['We live in a society.', ['any']],
@@ -107,14 +108,14 @@ const CLIPS = {
   c183: ['Are you anti-cake?', ['any']],
   c187: ['You\'re a monster.', ['high', 'max']],
   c193: ['Oh!', ['high']],
-  c194: ['(laugh)', ['nat1', 'any']],
+  c194: ['(laugh)', ['nat1', 'nore', 'any']],
   c195: ['(laugh)', ['low']],
-  c197: ['(laugh)', ['nat1']],
+  c197: ['(laugh)', ['nat1', 'nore']],
   c202: ['(laugh)', ['any']],
   c203: ['(laugh)', ['low']],
   c206: ['Ha!', ['low']],
   c207: ['Oh, oh, oh, oh.', ['high']],
-  c211: ['(laugh)', ['nat1']],
+  c211: ['(laugh)', ['nat1', 'nore']],
   c214: ['(laugh)', ['any']],
   c218: ['My monster is ready.', ['start']],
   c221: ['Bone got you for the win!', ['nat20']],
@@ -128,14 +129,14 @@ const CLIPS = {
 
 // How often each moment speaks with the dial at 5 (the first that matches wins).
 const CHANCE = {
-  nat1again: 1, nat20: 1, nat1: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
+  nat1again: 1, nat20: 1, nat1: 1, nore: 1, seven: 1, max: 0.6, min: 0.6, hurry: 0.5, save: 0.5,
   first: 0.4, again: 0.2, shop: 0.15, reroll: 0.1, clear: 0.1, advantage: 0.15,
   high: 0.1, low: 0.1, initiative: 0.05, damage: 0.05, two: 0.05, start: 0.03, any: 0.02,
   hello: 1, ready: 1, episode: 1
 }
 // Crits, the intro's greeting (hello) and send-off (ready), and a new episode
 // may play right after another line; anything else waits this long (with the dial at 5).
-const CRITS = ['nat20', 'nat1', 'nat1again', 'hello', 'ready', 'episode']
+const CRITS = ['nat20', 'nat1', 'nore', 'nat1again', 'hello', 'ready', 'episode']
 const QUIET_MS = 20000
 
 let level = 5 // the dial

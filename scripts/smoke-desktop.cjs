@@ -60,6 +60,17 @@ app.whenReady().then(async () => {
     const symbolsOk = symbols && symbols.roll === '1 green, 1 purple' && /^It (works|fails): /.test(symbols.text) && symbolsShown.startsWith(symbols.text + ' / ')
     if (!symbolsOk) failed = true
     console.log((symbolsOk ? 'PASS' : 'FAIL') + ' symbol dice: ' + (symbols && symbols.roll) + ' -> ' + symbolsShown)
+    // 20 dice show their rare face 4 times out of 5, so a few tries are enough.
+    const rare = async (color, crit) => {
+      for (let i = 0; i < 12; i++) {
+        const r = await waitResult(`document.getElementById('type').value = '20 ${color}'; document.getElementById('typed').requestSubmit()`)
+        if (r && r.crit === crit) return run("document.querySelector('#fx .banner')?.textContent || 'no banner'")
+      }
+      return 'not rolled'
+    }
+    const effects = await rare('yellow', 'gg') + ' / ' + await rare('red', 'nore')
+    if (effects !== 'GG! / NO RE') failed = true
+    console.log((effects === 'GG! / NO RE' ? 'PASS' : 'FAIL') + ' rare faces: ' + effects)
     const symbolOdds = await run(`(() => {
       document.getElementById('open-odds').click()
       document.getElementById('odds-a').value = '2 green, 1 purple'
