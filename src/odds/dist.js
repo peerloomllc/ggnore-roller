@@ -90,8 +90,9 @@ function trim (d) {
 }
 
 // Summary numbers and the three graphs for one roll.
-export function odds (roll) {
-  const d = distribution(roll)
+export const odds = roll => summary(distribution(roll))
+
+export function summary (d) {
   const totals = d.p.map((_, i) => d.min + i)
   let mean = 0
   for (let i = 0; i < d.p.length; i++) mean += totals[i] * d.p[i]

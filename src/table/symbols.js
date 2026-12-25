@@ -24,7 +24,7 @@ export function parseSymbols (text) {
   let count = null
   for (const p of parts) {
     if (/^\d+$/.test(p) && count === null) { count = Number(p); continue }
-    if (!Object.hasOwn(SYMBOL_DICE, p) || count === 0) return null
+    if (!Object.keys(SYMBOL_DICE).includes(p) || count === 0) return null
     const same = terms.find(t => t.symbol === p)
     if (same) same.count += count ?? 1
     else terms.push({ symbol: p, count: count ?? 1 })

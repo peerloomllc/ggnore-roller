@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { SYMBOL_DICE, parseSymbols, resultOf } from '../src/table/symbols.js'
 import { shape } from '../src/table/shapes.js'
 import { rollFrom, addDie, addSymbolDie, diceFor, notation } from '../src/table/rolls.js'
+import { symbolOdds } from '../src/odds/symbols.js'
 
 test('every symbol die shows each of its faces once', () => {
   for (const [kind, d] of Object.entries(SYMBOL_DICE)) {
@@ -51,4 +52,28 @@ test('tray dice: numbers and symbols take turns on the table', () => {
   assert.equal(notation(addSymbolDie(rollFrom('2d6+1'), 'blue')), '1 blue')
   t = rollFrom('20 blue')
   assert.equal(addSymbolDie(t, 'red'), t)
+})
+
+test('symbol odds match rolling every combination', () => {
+  for (const text of ['2 green, 1 yellow, 1 purple', 'yellow, red, blue, black', '2 red', 'blue']) {
+    const terms = parseSymbols(text)
+    const all = diceFor(terms).reduce((rolls, d) => rolls.flatMap(r => SYMBOL_DICE[d.kind].faces.map(f => [...r, f])), [[]])
+    const share = test => all.filter(labels => test(resultOf(labels), labels)).length / all.length
+    const has = (r, s) => r.left.some(([x]) => x === s)
+    const o = symbolOdds(terms)
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, text + ': ' + a + ' and ' + b)
+    for (const [side, works] of [['works', true], ['fails', false]]) {
+      near(o[side].all, share(r => r.works === works))
+      near(o[side].advantage, share(r => r.works === works && has(r, 'A')))
+      near(o[side].threat, share(r => r.works === works && has(r, 'T')))
+      near(o[side].neither, share(r => r.works === works && !has(r, 'A') && !has(r, 'T')))
+    }
+    near(o.gg ?? 0, share((r, l) => l.includes('G')))
+    near(o.noRe ?? 0, share((r, l) => l.includes('N')))
+    o.left.totals.forEach((n, i) => near(o.left.exactly[i], share(r => {
+      const s = r.left.find(([x]) => x === 'S' || x === 'F')
+      return (s ? (s[0] === 'S' ? s[1] : -s[1]) : 0) === n
+    })))
+  }
+  assert.equal(symbolOdds(parseSymbols('2 green')).gg, null)
 })

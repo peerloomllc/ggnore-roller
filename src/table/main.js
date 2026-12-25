@@ -608,7 +608,7 @@ async function tellEpisode ({ title, url }) {
 const checkEpisodes = watchEpisodes(() => style.episodes && !staged, tellEpisode)
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
-$('open-odds').onclick = () => isSymbols(terms) ? hint('The odds only cover numbered dice') : openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
+$('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || ($('switch').getAttribute('aria-pressed') === 'true' ? '2 green, 1 purple' : 'd20'))
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
 function roll () {
