@@ -23,6 +23,8 @@ your device.
 
 - **Real 3D dice.** d4, d6, d8, d10, d12, d20 and d% bounce, collide and
   settle on the table. The number you see is the face that lands up.
+- **Symbol dice.** Six colored dice for story games: successes and failures
+  cancel out, and the rare faces are GG and NO RE.
 - **Roll your way.** Tap dice to add them or type a roll: `2d6+3`,
   `d20 advantage`, `4d6 drop lowest`, `4d6kh3`. Tap the table, press the
   arrow, shake your phone or press space on a computer. Tap one die to

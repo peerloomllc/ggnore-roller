@@ -7,6 +7,8 @@
 //   corners: [label per vertex] (d4 only: the d4 is read at the top corner)
 // }
 
+import { SYMBOL_DICE } from './symbols.js'
+
 const PHI = (1 + Math.sqrt(5)) / 2
 
 const SIZE = {
@@ -21,6 +23,12 @@ export function shape (kind) {
 }
 
 function build (kind) {
+  // A symbol die: the plain solid with symbols on it. values stay the face's
+  // number, so face v shows faces[v - 1].
+  if (SYMBOL_DICE[kind]) {
+    const s = shape(SYMBOL_DICE[kind].solid)
+    return { ...s, kind, labels: s.values.map(v => SYMBOL_DICE[kind].faces[v - 1]) }
+  }
   const points = corners(kind)
   const scale = SIZE[kind] / Math.max(...points.map(len))
   const vertices = points.map(p => p.map(x => x * scale))

@@ -12,7 +12,8 @@
 
 import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
-import { rollFrom, addDie, diceFor, totalOf, notation } from './rolls.js'
+import { rollFrom, addDie, addSymbolDie, isSymbols, diceFor, totalOf, notation } from './rolls.js'
+import { SYMBOL_DICE, resultOf, symbolIcon, dieIcon, isGood } from './symbols.js'
 import { openOdds } from './oddsPanel.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { createKnob } from './knob.js'
@@ -35,10 +36,12 @@ const ICON = {
   saved: svg('<path d="M6 3h12v18l-6-4-6 4z"/>'),
   history: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
   go: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
-  clear: svg('<path d="M6 6l12 12M18 6 6 18"/>')
+  clear: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  symbols: svg('<path d="M12 2l8.7 5v10L12 22l-8.7-5V7z"/><path d="M12 7.5l1.4 3 3.3.3-2.5 2.2.8 3.2-3-1.7-3 1.7.8-3.2-2.5-2.2 3.3-.3z"/>')
 }
 const SAVED_KEY = 'ggnore.saved'
 const STYLE_KEY = 'ggnore.style'
+const TRAY_KEY = 'ggnore.tray'
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : ''
 
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -51,6 +54,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #total { font-size: 60px; font-weight: 900; line-height: 1.05; min-height: 63px; text-shadow: 0 2px 8px #000; }
   #total.nat20 { color: #ffd54f; }
   #total.nat1 { color: #ff6e6e; }
+  #total.symbols { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 20px; font-size: 40px; }
+  #total.symbols.four { gap: 0 12px; font-size: 27px; }
+  #total.symbols span { display: flex; align-items: center; gap: .15em; color: #ff9d8f; }
+  #total.symbols span.good { color: #ffe08a; }
+  #total.symbols svg { width: .95em; height: .95em; filter: drop-shadow(0 2px 4px #000); }
   #text { font-size: 17px; font-weight: 600; min-height: 22px; text-shadow: 0 1px 3px #000; }
   #hint { font-size: 14px; opacity: .7; margin-top: 2px; }
   #hint.error { color: #ff8a80; opacity: 1; }
@@ -131,6 +139,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #tray { gap: 2px; }
   #tray button { flex: 1 1 0; min-width: 0; padding: 0; background: none; color: rgba(255,255,255,.88); font-size: 15px; border-radius: 12px; }
   #tray button:active { background: rgba(255,255,255,.14); }
+  #tray button.die { display: grid; place-items: center; }
+  #switch[aria-pressed=true] { color: #e0b84f; }
   #tray button.clear { display: grid; place-items: center; color: #ff2b2b; }
   .sheet button.x { background: none; color: #ff2b2b; }
   .sheet button.del { background: rgba(255,110,110,.16); color: #ff9a8a; }
@@ -176,7 +186,8 @@ document.body.innerHTML = `
   <div id="bottom">
     <div id="update" hidden></div>
     <form class="row" id="typed">
-      <div class="field"><input id="type" placeholder="Type a roll: 2d6+3" aria-label="Type a roll" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="icon go" type="submit" aria-label="Roll">${ICON.go}</button></div>
+      <button class="icon" type="button" id="switch" aria-label="Symbol dice">${ICON.symbols}</button>
+      <div class="field"><input id="type" placeholder="Roll: 2d6+3" aria-label="Type a roll" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button class="icon go" type="submit" aria-label="Roll">${ICON.go}</button></div>
       <button class="icon" type="button" id="open-saved" aria-label="Saved rolls">${ICON.saved}</button>
       <button class="icon" type="button" id="open-history" aria-label="History">${ICON.history}</button>
     </form>
@@ -288,6 +299,7 @@ const table = createTable($('table'), {
     said.rerolling = false
   },
   onSettle: (dice) => {
+    if (isSymbols(terms)) return settleSymbols(dice)
     const r = totalOf(terms, dice.map(d => d.value))
     const roll = notation(terms)
     $('roll').textContent = roll
@@ -317,9 +329,26 @@ const table = createTable($('table'), {
   }
 })
 
+// Symbol dice show what is left after cancelling, not a total.
+function settleSymbols (dice) {
+  const r = resultOf(dice.map(d => d.label))
+  const roll = notation(terms)
+  $('roll').textContent = roll
+  $('total').className = 'symbols' + (r.left.length > 3 ? ' four' : '')
+  $('total').innerHTML = r.left.map(([s, many]) => `<span class="${isGood(s) ? 'good' : ''}">${many}${symbolIcon(s)}</span>`).join('')
+  $('text').textContent = r.text
+  hint(history.length ? '' : 'Tap the table to roll again, or one die to reroll it')
+  history.unshift({ roll, total: '', text: r.text })
+  history = history.slice(0, 100)
+  send({ type: 'result', text: r.text, roll })
+  talk(['any'])
+  said.lastCrit = said.lastTotal = null
+}
+
 // Put a roll on the table and throw it.
 function start (next) {
   terms = next
+  if (terms.length) showTray(isSymbols(terms))
   table.setDice(diceFor(terms).map(d => d.kind))
   $('roll').textContent = notation(terms)
   if (terms.length && diceFor(terms).length) table.roll()
@@ -330,17 +359,28 @@ function hint (text, error) {
   $('hint').className = error ? 'error' : ''
 }
 
-for (const sides of TRAY) {
+function trayButton (name, add) {
   const b = document.createElement('button')
-  b.textContent = sides === 100 ? 'd%' : 'd' + sides
-  b.setAttribute('aria-label', 'Add a ' + b.textContent)
+  b.setAttribute('aria-label', 'Add a ' + name)
   b.onclick = () => {
-    const next = addDie(terms, sides)
+    const next = add()
     if (next === terms) return hint('Up to 20 dice fit on the table', true)
     start(next)
   }
-  $('tray').appendChild(b)
+  return b
 }
+const numberTray = TRAY.map(sides => {
+  const name = sides === 100 ? 'd%' : 'd' + sides
+  const b = trayButton(name, () => addDie(terms, sides))
+  b.textContent = name
+  return b
+})
+const symbolTray = Object.keys(SYMBOL_DICE).map(kind => {
+  const b = trayButton(kind + ' die', () => addSymbolDie(terms, kind))
+  b.className = 'die'
+  b.innerHTML = dieIcon(kind)
+  return b
+})
 const clear = document.createElement('button')
 clear.className = 'clear'
 clear.innerHTML = ICON.clear
@@ -354,7 +394,19 @@ clear.onclick = () => {
   $('text').textContent = ''
   hint('')
 }
-$('tray').appendChild(clear)
+
+// The tray holds numbered dice or symbol dice; the button beside the roll box
+// switches, and so does a typed or saved roll of the other sort.
+function showTray (symbols) {
+  $('tray').replaceChildren(...(symbols ? symbolTray : numberTray), clear)
+  $('switch').setAttribute('aria-pressed', symbols)
+  $('type').placeholder = symbols ? '2 green, 1 red' : 'Roll: 2d6+3'
+  if (!staged) try { localStorage.setItem(TRAY_KEY, symbols ? 'symbols' : 'numbers') } catch {}
+}
+$('switch').onclick = () => showTray($('switch').getAttribute('aria-pressed') !== 'true')
+let lastTray = null
+try { lastTray = localStorage.getItem(TRAY_KEY) } catch {}
+showTray(lastTray === 'symbols')
 
 $('typed').onsubmit = (e) => {
   e.preventDefault()
@@ -556,7 +608,7 @@ async function tellEpisode ({ title, url }) {
 const checkEpisodes = watchEpisodes(() => style.episodes && !staged, tellEpisode)
 
 $('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
-$('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
+$('open-odds').onclick = () => isSymbols(terms) ? hint('The odds only cover numbered dice') : openOdds(terms.length ? notation(terms) : $('type').value.trim() || 'd20')
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
 function roll () {

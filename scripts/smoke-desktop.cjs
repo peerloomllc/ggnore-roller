@@ -31,6 +31,8 @@ app.whenReady().then(async () => {
   }
   try {
     await check('tray', await waitResult(`
+      const flip = document.getElementById('switch') // the tray comes back as it was left
+      if (flip.getAttribute('aria-pressed') === 'true') flip.click()
       const b = [...document.querySelectorAll('#tray button')]
       b.find(x => x.textContent === 'd20').click()
       b.find(x => x.textContent === 'd6').click()`), 'd20 + d6')
@@ -50,6 +52,14 @@ app.whenReady().then(async () => {
     const oddsOk = odds === '50.0% / average 10.5, from 3 to 18, usually 8 to 13'
     if (!oddsOk) failed = true
     console.log((oddsOk ? 'PASS' : 'FAIL') + ' odds: 3d6 at least 11 = ' + odds)
+    const symbols = await waitResult(`
+      document.getElementById('switch').click()
+      document.querySelector('#tray button[aria-label="Add a green die"]').click()
+      document.querySelector('#tray button[aria-label="Add a purple die"]').click()`)
+    const symbolsShown = await run("document.getElementById('text').textContent + ' / ' + document.querySelectorAll('#total span').length")
+    const symbolsOk = symbols && symbols.roll === '1 green, 1 purple' && /^It (works|fails): /.test(symbols.text) && symbolsShown.startsWith(symbols.text + ' / ')
+    if (!symbolsOk) failed = true
+    console.log((symbolsOk ? 'PASS' : 'FAIL') + ' symbol dice: ' + (symbols && symbols.roll) + ' -> ' + symbolsShown)
     const bar = () => run("(async () => { await new Promise(resolve => setTimeout(resolve, 300)); const b = document.getElementById('update'); return b.hidden ? 'hidden' : b.innerText.replace(/\\s+/g, ' ').trim() })()")
     const seen = [await bar()]
     update = { update: { available: true, latest: '9.9.9', htmlUrl: 'https://example.com/' }, apply: { status: 'idle' } }
