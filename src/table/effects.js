@@ -1,5 +1,5 @@
 // What happens on screen once the dice stop: a celebration for a natural 20
-// on a d20 or a groan for a natural 1.
+// on a d20 or a groan for a natural 1. GG and NO RE on symbol dice get the same.
 
 const layer = document.createElement('div')
 layer.id = 'fx'
@@ -34,16 +34,19 @@ export function clearEffects () {
   layer.replaceChildren()
 }
 
-// dice: [{ kind, value, x, y }] from the table; crit: 'nat20', 'nat1' or null
-// (worked out from the kept dice, see rolls.js).
+// dice: [{ kind, value, label, x, y }] from the table; crit: 'nat20', 'nat1',
+// 'gg', 'nore' or null (see rolls.js and symbols.js).
 export function showResults (dice, crit) {
   clearEffects()
-  if (crit === 'nat20') celebrate(dice.find(d => d.kind === 'd20' && d.value === 20) || { x: innerWidth / 2, y: innerHeight / 2 })
-  if (crit === 'nat1') groan()
+  const middle = { x: innerWidth / 2, y: innerHeight / 2 }
+  if (crit === 'nat20') celebrate(dice.find(d => d.kind === 'd20' && d.value === 20) || middle, 'NAT 20!')
+  if (crit === 'gg') celebrate(dice.find(d => d.label === 'G') || middle, 'GG!')
+  if (crit === 'nat1') groan('NAT 1')
+  if (crit === 'nore') groan('NO RE')
 }
 
-function celebrate (die) {
-  banner('NAT 20!', 'nat20')
+function celebrate (die, text) {
+  banner(text, 'nat20')
   const colors = ['#ffd54f', '#ff9800', '#fff', '#4fc3f7', '#e040fb', '#69f0ae']
   for (let i = 0; i < 70; i++) {
     const s = document.createElement('div')
@@ -61,11 +64,11 @@ function celebrate (die) {
   }
 }
 
-function groan () {
+function groan (text) {
   const g = document.createElement('div')
   g.className = 'gloom'
   layer.appendChild(g)
-  banner('NAT 1', 'nat1')
+  banner(text, 'nat1')
 }
 
 function banner (text, kind) {

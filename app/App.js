@@ -84,8 +84,8 @@ function Roller () {
     // The FUN knob: weakest at 1 (and at Off), strongest at 11.
     if (msg.type === 'knob') return buzz(0.1 + 0.9 * Math.max(1, msg.level) / 11)
     if (msg.type === 'rolling') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    if (msg.type === 'result' && msg.crit === 'nat20') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-    else if (msg.type === 'result' && msg.crit === 'nat1') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    if (msg.type === 'result' && ['nat20', 'gg'].includes(msg.crit)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    else if (msg.type === 'result' && ['nat1', 'nore'].includes(msg.crit)) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     else if (msg.type === 'result') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
   }
 

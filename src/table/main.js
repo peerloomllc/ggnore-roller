@@ -9,6 +9,7 @@
 //   window.ggnore.roll()            the phone app calls this on a shake
 //   window.ReactNativeWebView / window.ggnoreDesktop get
 //   { type: 'rolling' } and { type: 'result', total, text, roll, crit }
+//   (no total for symbol dice)
 
 import { createTable } from './table.js'
 import { showResults, clearEffects } from './effects.js'
@@ -338,10 +339,12 @@ function settleSymbols (dice) {
   $('total').innerHTML = r.left.map(([s, many]) => `<span class="${isGood(s) ? 'good' : ''}">${many}${symbolIcon(s)}</span>`).join('')
   $('text').textContent = r.text
   hint(history.length ? '' : 'Tap the table to roll again, or one die to reroll it')
+  showResults(dice, r.crit)
   history.unshift({ roll, total: '', text: r.text })
   history = history.slice(0, 100)
-  send({ type: 'result', text: r.text, roll })
-  talk(['any'])
+  send({ type: 'result', text: r.text, roll, crit: r.crit })
+  // The lines for a natural 20 fit GG; some for a natural 1 say "one".
+  talk(r.crit ? [r.crit === 'gg' ? 'nat20' : 'nore', 'any'] : ['any'], { interrupt: !!r.crit })
   said.lastCrit = said.lastTotal = null
 }
 
