@@ -8,6 +8,7 @@ import { notation, rollFrom } from './rolls.js'
 import { parseSymbols } from './symbols.js'
 import { parse } from '../odds/parse.js'
 import { drawGraph, pct } from './graph.js'
+import { openPanel, closePanels } from './panels.js'
 
 // Validated for the panel colour #18301f (dataviz skill, dark mode, 2 slots).
 const COLORS = ['#338ced', '#e76624']
@@ -45,6 +46,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 const panel = document.createElement('div')
 panel.className = 'sheet'
 panel.id = 'odds'
+panel.tabIndex = -1
+panel.setAttribute('role', 'dialog')
+panel.setAttribute('aria-label', 'Odds')
 panel.innerHTML = `
   <h2>Odds <button class="icon x" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
   <div class="list">
@@ -83,16 +87,15 @@ for (const [key, label] of MODES) {
 
 export function openOdds (rollText) {
   if (!panel.isConnected) document.body.appendChild(panel)
-  for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open')
   if (rollText) $('odds-a').value = rollText
   // A roll of the other sort left over to compare with is no use.
   if (!parseSymbols($('odds-a').value) !== !parseSymbols($('odds-b').value)) $('odds-b').value = ''
-  panel.classList.add('open')
+  openPanel(panel)
   update()
 }
 
 $('odds-form').onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); update() }
-panel.querySelector('[data-close]').onclick = () => panel.classList.remove('open')
+panel.querySelector('[data-close]').onclick = closePanels
 $('odds-need').oninput = need
 $('odds-table-toggle').onclick = () => { showTable = !showTable; table() }
 window.addEventListener('resize', () => { if (panel.classList.contains('open')) draw() })

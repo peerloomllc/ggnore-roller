@@ -25,6 +25,8 @@ function Roller () {
   const insets = useSafeAreaInsets()
   // Android draws the app under the keyboard, so make room for it here.
   const [keyboard, setKeyboard] = useState(0)
+  // "Shake to roll" in Settings; the page says how it is set when it opens.
+  const [shake, setShake] = useState(false)
 
   useEffect(() => {
     if (Platform.OS !== 'android') return
@@ -34,6 +36,7 @@ function Roller () {
   }, [])
 
   useEffect(() => {
+    if (!shake) return
     let lastShake = 0
     Accelerometer.setUpdateInterval(60)
     const sub = Accelerometer.addListener(({ x, y, z }) => {
@@ -43,7 +46,7 @@ function Roller () {
       web.current?.injectJavaScript('window.ggnore && window.ggnore.roll(); true')
     })
     return () => sub.remove()
-  }, [])
+  }, [shake])
 
   // Back closes the open panel or steps back in the intro; the page says when
   // there was nothing to close, and then the app leaves.
@@ -80,6 +83,7 @@ function Roller () {
     try { msg = JSON.parse(e.nativeEvent.data) } catch { return }
     if (msg.type === 'open' && /^https:\/\//.test(msg.url)) return Linking.openURL(msg.url)
     if (msg.type === 'back') return msg.handled || BackHandler.exitApp()
+    if (msg.type === 'shake') return setShake(msg.on)
     if (msg.type === 'tap') return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     // The FUN knob: weakest at 1 (and at Off), strongest at 11.
     if (msg.type === 'knob') return buzz(0.1 + 0.9 * Math.max(1, msg.level) / 11)
