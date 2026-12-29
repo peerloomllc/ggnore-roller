@@ -2,8 +2,7 @@
 
 A 3D dice roller for tabletop RPGs, with the exact odds behind every roll and
 commentary from the [gg no re](https://ggnorecast.com) podcast crew. For
-Android, iPhone, Mac, Windows and Linux. No account, no ads, nothing leaves
-your device.
+Android, iPhone, Mac, Windows and Linux. No account, no ads and no tracking.
 
 ## Download
 
@@ -53,7 +52,8 @@ show's website or its donation page) open in your browser.
 
 ## Permissions
 
-None. Shake to roll uses the motion sensor, which needs no permission on
+Android: internet (the new episode check) and vibration (the buzz when dice
+land). Shake to roll uses the motion sensor, which needs no permission on
 Android or iPhone.
 
 ## Support the show

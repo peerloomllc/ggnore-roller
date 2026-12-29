@@ -16,6 +16,7 @@ import { showResults, clearEffects } from './effects.js'
 import { rollFrom, addDie, addSymbolDie, isSymbols, diceFor, totalOf, notation } from './rolls.js'
 import { SYMBOL_DICE, resultOf, symbolIcon, dieIcon, isGood } from './symbols.js'
 import { openOdds } from './oddsPanel.js'
+import { openPanel, closePanels as close } from './panels.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { createKnob } from './knob.js'
 import { startUpdateBar } from './updateBar.js'
@@ -81,7 +82,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sec.open > div > div { visibility: visible; }
   .sec > div > div > :first-child { margin-top: 4px; }
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; padding: 0 4px; font-size: 15px; }
-  #style-episodes { min-height: 52px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; font-size: 16px; }
+  #style-shake, #style-episodes { min-height: 52px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; font-size: 16px; }
   .switch i { position: relative; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); transition: background .2s; flex: none; }
   .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f4f1e6; transition: transform .2s; }
   .switch[aria-checked=true] i { background: #c9a227; }
@@ -157,9 +158,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     background: #121a15; color: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.5);
     padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px); }
   .sheet.open { display: flex; }
+  .sheet:focus { outline: none; }
   .sheet h2 { margin: 0 0 10px; font-size: 18px; display: flex; align-items: center; justify-content: space-between; }
   .sheet .list { overflow-y: auto; }
   .item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  .item > button:first-child { flex: 1; min-width: 0; height: auto; display: flex; align-items: center; gap: 10px; padding: 0; border-radius: 0; background: none; font: inherit; text-align: left; }
   .item .what { flex: 1; min-width: 0; }
   .item .name { font-weight: 700; }
   .item .sub { font-size: 13px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -180,7 +183,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
-  <div id="top"><div id="roll"></div><div id="total"></div><div id="text"></div><div id="hint"></div></div>
+  <div id="top"><div id="roll"></div><div role="status"><div id="total"></div><div id="text"></div></div><div id="hint"></div></div>
   <button id="open-style" class="icon" type="button" aria-label="Settings">${ICON.settings}</button>
   <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
   <button id="open-odds" class="icon" type="button" aria-label="Odds">${ICON.odds}</button>
@@ -196,7 +199,7 @@ document.body.innerHTML = `
   </div>
   <div id="episode" role="status" hidden><img alt="gg no re"><b>New episode</b><span></span>
     <div class="pair"><button type="button">Not now</button><a class="btn gold" target="_blank" rel="noopener">Listen</a></div></div>
-  <div class="sheet" id="saved">
+  <div class="sheet" id="saved" role="dialog" aria-label="Saved rolls" tabindex="-1">
     <h2>Saved rolls <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <form class="row" id="save-form">
       <input id="save-name" placeholder="Name, like Longsword" autocomplete="off">
@@ -205,7 +208,7 @@ document.body.innerHTML = `
     </form>
     <div class="list" id="saved-list"></div>
   </div>
-  <div class="sheet" id="style">
+  <div class="sheet" id="style" role="dialog" aria-label="Settings" tabindex="-1">
     <h2>Settings <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
       <div class="sec" id="sec-dice"><button type="button" aria-expanded="false" aria-controls="body-dice"><b>Dice</b><span id="sum-dice"></span></button>
@@ -217,11 +220,12 @@ document.body.innerHTML = `
           <button type="button" class="switch" role="switch" id="style-sound">Dice sounds<i></i></button>
           <div class="dial">Chattiness<small>How often a voice line plays</small><div class="knob" id="style-voices" role="slider" tabindex="0" aria-label="Chattiness, how often a voice line plays" aria-valuemin="0" aria-valuemax="11"></div><div class="ends"><span>Sparse</span><span>Nonstop</span></div><b id="voices-level"></b></div>
         </div></div></div>
+      <button type="button" class="switch" role="switch" id="style-shake">Shake to roll<i></i></button>
       <button type="button" class="switch" role="switch" id="style-episodes">New episode alerts<i></i></button>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
   </div>
-  <div class="sheet" id="about">
+  <div class="sheet" id="about" role="dialog" aria-label="About" tabindex="-1">
     <h2>About <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list">
       <div class="head"><img id="show-art" alt="gg no re"><div class="name"><i>gg</i>no<i>re</i> Roller</div><div class="ver">Version ${VERSION} · <button type="button" id="open-notes">What’s new</button></div></div>
@@ -237,12 +241,12 @@ document.body.innerHTML = `
       <div class="pair"><button type="button" id="replay-intro">Replay the intro</button><a class="btn" href="https://peerloomllc.com" target="_blank" rel="noopener">Made by PeerLoom</a></div>
     </div>
   </div>
-  <div class="sheet" id="notes" role="dialog" aria-label="What’s new">
+  <div class="sheet" id="notes" role="dialog" aria-label="What’s new" tabindex="-1">
     <h2>What’s new <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list"></div>
     <button type="button" class="ok" data-close>OK</button>
   </div>
-  <div class="sheet" id="history">
+  <div class="sheet" id="history" role="dialog" aria-label="This session" tabindex="-1">
     <h2>This session <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list" id="history-list"></div>
   </div>`
@@ -336,7 +340,7 @@ function settleSymbols (dice) {
   const roll = notation(terms)
   $('roll').textContent = roll
   $('total').className = 'symbols' + (r.left.length > 3 ? ' four' : '')
-  $('total').innerHTML = r.left.map(([s, many]) => `<span class="${isGood(s) ? 'good' : ''}">${many}${symbolIcon(s)}</span>`).join('')
+  $('total').innerHTML = r.left.map(([s, many]) => `<span aria-hidden="true" class="${isGood(s) ? 'good' : ''}">${many}${symbolIcon(s)}</span>`).join('')
   $('text').textContent = r.text
   hint(history.length ? '' : 'Tap the table to roll again, or one die to reroll it')
   showResults(dice, r.crit)
@@ -443,8 +447,7 @@ function showSaved () {
     del.className = 'del wide'
     del.textContent = 'Delete'
     del.setAttribute('aria-label', 'Delete ' + s.name)
-    del.onclick = (e) => {
-      e.stopPropagation()
+    del.onclick = () => {
       const next = loadSaved()
       next.splice(i, 1)
       storeSaved(next)
@@ -477,11 +480,11 @@ function showHistory () {
 function item (name, sub, sum, onTap) {
   const row = document.createElement('div')
   row.className = 'item'
-  row.innerHTML = '<div class="what"><div class="name"></div><div class="sub"></div></div><div class="sum"></div>'
+  row.innerHTML = '<button type="button"><div class="what"><div class="name"></div><div class="sub"></div></div><div class="sum"></div></button>'
   row.querySelector('.name').textContent = name
   row.querySelector('.sub').textContent = sub
   row.querySelector('.sum').textContent = sum
-  row.onclick = onTap
+  row.querySelector('button').onclick = onTap
   return row
 }
 
@@ -490,17 +493,13 @@ function tryRoll (text) {
 }
 
 function open (id) {
-  close()
   if (id === 'saved') {
     $('save-roll').value = terms.length ? notation(terms) : ''
     showSaved()
   } else if (id === 'history') {
     showHistory()
   }
-  $(id).classList.add('open')
-}
-function close () {
-  for (const s of document.querySelectorAll('.sheet')) s.classList.remove('open')
+  openPanel($(id))
 }
 $('open-saved').onclick = () => open('saved')
 $('open-history').onclick = () => open('history')
@@ -519,8 +518,8 @@ document.addEventListener('click', e => {
   send({ type: 'open', url: a.href })
 })
 
-// Dice skin, table, dice sounds, voice lines and episode alerts, kept on this device.
-let style = { dice: 'bone', table: 'pine', sound: true, voices: 5, episodes: true }
+// Dice skin, table, dice sounds, voice lines, shake to roll and episode alerts, kept on this device.
+let style = { dice: 'bone', table: 'pine', sound: true, voices: 5, shake: true, episodes: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
@@ -536,6 +535,8 @@ function applyStyle () {
   for (const b of document.querySelectorAll('#style-dice button')) b.classList.toggle('on', b.dataset.id === style.dice)
   for (const b of document.querySelectorAll('#style-table button')) b.classList.toggle('on', b.dataset.id === style.table)
   $('style-sound').setAttribute('aria-checked', style.sound)
+  $('style-shake').setAttribute('aria-checked', style.shake)
+  send({ type: 'shake', on: style.shake }) // the phone app reads the sensor
   $('style-episodes').setAttribute('aria-checked', style.episodes)
   setKnob(style.voices)
   $('voices-level').textContent = HOW_OFTEN[style.voices]
@@ -584,6 +585,8 @@ for (const t of TABLES) {
   chip('style-table', t.id, t.name, 'url(' + url + ') center/cover', () => { style.table = t.id; applyStyle() })
 }
 $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
+$('style-shake').onclick = () => { style.shake = !style.shake; applyStyle() }
+if (!window.ReactNativeWebView) $('style-shake').style.display = 'none' // phones only
 $('style-episodes').onclick = () => { style.episodes = !style.episodes; applyStyle(); checkEpisodes() }
 applyStyle()
 
@@ -610,7 +613,7 @@ async function tellEpisode ({ title, url }) {
 }
 const checkEpisodes = watchEpisodes(() => style.episodes && !staged, tellEpisode)
 
-$('open-style').onclick = () => { close(); $('style').classList.add('open'); talk(['shop']) }
+$('open-style').onclick = () => { open('style'); talk(['shop']) }
 $('open-odds').onclick = () => openOdds(terms.length ? notation(terms) : $('type').value.trim() || ($('switch').getAttribute('aria-pressed') === 'true' ? '2 green, 1 purple' : 'd20'))
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = close
 
@@ -632,9 +635,17 @@ window.addEventListener('pointerdown', unlock)
 window.addEventListener('touchend', unlock)
 window.addEventListener('click', unlock, true)
 window.addEventListener('keydown', unlock)
+// Enter and space press the button reached with Tab, and otherwise roll: a
+// button that was clicked keeps the focus, but space after it still rolls.
+let tabbed = false
+window.addEventListener('pointerdown', () => { tabbed = false })
 window.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); roll() }
+  if (e.code === 'Tab') tabbed = true
+  if (e.code !== 'Space' && e.code !== 'Enter') return
+  if (e.target.tagName === 'INPUT' || document.querySelector('#intro, .sheet.open')) return
+  if (tabbed && e.target.closest('button, a')) return
+  e.preventDefault()
+  roll()
 })
 window.dispatchEvent(new Event('resize'))
 
@@ -650,7 +661,7 @@ startNotes({
   link: $('open-notes'),
   version: VERSION,
   used: introDone(),
-  open: () => { close(); $('notes').classList.add('open') },
+  open: () => openPanel($('notes')),
   free: () => !staged && !table.rolling && card.hidden && !document.querySelector('#intro, .sheet.open')
 })
 if (!introDone()) intro(false)

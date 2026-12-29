@@ -181,12 +181,14 @@ export function createTable (canvas, { onSettle = () => {}, onRollStart = () => 
     })
   }
 
-  // Reroll one die where it lies: toss it up and spin it.
+  // Reroll one die where it lies: toss it up and spin it. Turned first, as in
+  // a full roll, or it lands on the same face too often.
   function rollOne (i) {
     const b = dice[i] && dice[i].body
     if (!b) return
     b.wakeUp()
     b.position.y += 2
+    b.quaternion.setFromEuler(rand(0, 6.28), rand(0, 6.28), rand(0, 6.28))
     b.velocity.set(rand(-4, 4), rand(10, 14), rand(-4, 4))
     b.angularVelocity.set(rand(-25, 25), rand(-25, 25), rand(-25, 25))
     start()

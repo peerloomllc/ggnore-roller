@@ -139,6 +139,49 @@ app.whenReady().then(async () => {
     const notesOk = notesSeen.join(' / ') === 'closed / open / closed / closed / all'
     if (!notesOk) failed = true
     console.log((notesOk ? 'PASS' : 'FAIL') + ' release notes: ' + notesSeen.join(' / '))
+    // Keyboard, with real key presses: Enter and space press the button the
+    // Tab key is on, a panel takes the focus and gives it back, nothing rolls
+    // behind a panel, and space after a mouse click still rolls.
+    await press('#notes .ok')
+    const key = async (keyCode) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode })
+      if (keyCode !== 'Tab') win.webContents.sendInputEvent({ type: 'char', keyCode })
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode })
+      await new Promise(resolve => setTimeout(resolve, 200))
+    }
+    const where = () => run("(document.querySelector('.sheet.open')?.id || 'table') + ' ' + (document.activeElement.id || document.activeElement.getAttribute('aria-label') || document.activeElement.tagName)")
+    win.webContents.focus()
+    const keys = []
+    await run("(() => { const flip = document.getElementById('switch'); if (flip.getAttribute('aria-pressed') === 'true') flip.click(); document.querySelector('#tray .clear').click(); document.getElementById('open-saved').focus() })()")
+    await key('Tab'); keys.push(await where())
+    await key('Enter'); keys.push(await where())
+    await key('Tab'); keys.push(await where())
+    await key('Space'); keys.push(await where())
+    const d20 = await run("(() => { const r = [...document.querySelectorAll('#tray button')].find(b => b.textContent === 'd20').getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) } })()")
+    const rolled = waitResult('')
+    for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, ...d20, button: 'left', clickCount: 1 })
+    await rolled
+    const again = waitResult('')
+    await key('Space')
+    const spaced = await again
+    keys.push('space rolls ' + (spaced && spaced.roll))
+    await press('#open-history')
+    await run("window.rolls = 0; window.ggnoreDesktop = { send: m => { if (m.type === 'rolling') window.rolls++ } }; 0")
+    await key('Space')
+    keys.push(await run('window.rolls') + ' behind a panel')
+    const keysOk = keys.join(' / ') === 'table open-history / history history / history Close / table open-history / space rolls d20 / 0 behind a panel'
+    if (!keysOk) failed = true
+    console.log((keysOk ? 'PASS' : 'FAIL') + ' keyboard: ' + keys.join(' / '))
+    // What a screen reader goes by: the result is announced, rows are buttons
+    // and every panel is a named dialog. The shake switch is for phones only.
+    const reader = await run(`[
+      ['total', 'text'].every(id => document.getElementById(id).closest('[role=status]')) && 'result',
+      document.querySelector('#history-list .item > button') && 'rows',
+      [...document.querySelectorAll('.sheet')].every(s => s.getAttribute('role') === 'dialog' && s.getAttribute('aria-label')) && 'panels',
+      !document.getElementById('style-shake').checkVisibility() && 'no shake switch'
+    ].join(', ')`)
+    if (reader !== 'result, rows, panels, no shake switch') failed = true
+    console.log((reader === 'result, rows, panels, no shake switch' ? 'PASS' : 'FAIL') + ' screen reader: ' + reader)
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)
