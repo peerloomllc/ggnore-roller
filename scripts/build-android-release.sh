@@ -17,6 +17,8 @@ npm run build:table
 # Every time: the signing config lives in the generated build.gradle.
 # PREBUILT=1: scripts/release.sh ran it already (its step 2).
 [ "${PREBUILT:-0}" = 1 ] || CI=1 npx expo prebuild --platform android --clean --no-install
+# About > Licenses must cover every library in the app (scripts/licenses).
+(cd android && ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath) | node scripts/notices.mjs
 (cd android && ./gradlew assembleRelease bundleRelease -PreactNativeArchitectures=arm64-v8a)
 OUT=dist/android
 APK="$OUT/ggnore-roller-$VERSION.apk"

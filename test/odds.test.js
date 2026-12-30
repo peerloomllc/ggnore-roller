@@ -115,6 +115,12 @@ test('at least and at most graphs', () => {
   }
 })
 
+test('rolls that take too long are refused', () => {
+  for (const r of ['100d1000', '100d100+d6', '20d1000kh10', '10d1000 drop lowest']) assert.throws(() => distribution(r), /Too big/, r)
+  // Everything that fits on the table stays far below the limits.
+  for (const r of ['100d100', '10d1000', '20d100 drop lowest']) distribution(r)
+})
+
 test('big rolls stay quick and add up to 1', () => {
   const t = Date.now()
   for (const r of ['100d6', '20d20kh10', '20d100kl19', '10d100+5d12-3']) {

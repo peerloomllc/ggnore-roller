@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Store screenshots on an Android emulator, from screenshot mode (scene() in
-# src/table/main.js): each scene opens from a ggnoreroller://scene/N link with
-# a tidy status bar (9:41, full battery and signal, no notification icons) and
-# is captured with screencap. From PearNote's.
+# src/table/main.js): each scene opens from a ggnoreroller://scene/N link,
+# which only a debug build takes, with a tidy status bar (9:41, full battery
+# and signal, no notification icons) and is captured with screencap. From
+# PearNote's.
 #
 # Usage: scripts/android-screenshots.sh [serial]
 #   serial        an emulator (default: the first one adb lists)
@@ -50,7 +51,7 @@ demo notifications -e visible false
 for n in 1 2 3 4 5 6; do
   echo "==> scene $n"
   "${ADB[@]}" shell am force-stop "$PKG"
-  "${ADB[@]}" shell am start -a android.intent.action.VIEW -d "ggnoreroller://scene/$n" "$PKG" >/dev/null
+  "${ADB[@]}" shell am start -n "$PKG/com.peerloom.ggnoreroller.MainActivity" -a android.intent.action.VIEW -d "ggnoreroller://scene/$n" >/dev/null
   sleep "${SCENE_WAIT:-9}"
   "${ADB[@]}" exec-out screencap -p > "$OUT/scene-$n.png"
 done

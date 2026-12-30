@@ -2,4 +2,7 @@
 // expo-haptics has only three strengths; the knob needs ten.
 import { requireNativeModule } from 'expo'
 
+// testBuild: whether this is a debug build (Android).
+export const testBuild = requireNativeModule('KnobBuzz').testBuild
+
 export const buzz = strength => requireNativeModule('KnobBuzz').buzz(strength)

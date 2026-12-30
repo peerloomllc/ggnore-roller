@@ -35,7 +35,6 @@
       "./plugins/with-android-no-dependency-list.js",
       "./plugins/with-android-release-signing.js"
     ],
-    "icon": "./assets/icon.png",
-    "scheme": "ggnoreroller"
+    "icon": "./assets/icon.png"
   }
 }

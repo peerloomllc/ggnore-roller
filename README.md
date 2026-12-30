@@ -45,8 +45,8 @@ Android, iPhone, Mac, Windows and Linux. No account, no ads and no tracking.
 
 GGNORE Roller collects nothing. There is no account and no analytics.
 The desktop app asks GitHub once an hour if a new version is out. When the
-app opens it reads the show's podcast feed to tell you about a new episode;
-turn that off in Settings.
+app opens it reads the show's podcast feed to tell you about a new episode.
+You can turn both off in Settings.
 Your settings and saved rolls stay on your device. Links (an episode, the
 show's website or its donation page) open in your browser.
 

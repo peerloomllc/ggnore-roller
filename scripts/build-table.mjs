@@ -3,7 +3,8 @@
 //   app/table-html.js      the same page as a string for the phone app's web view
 
 import { build } from 'esbuild'
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { notices } from './notices.mjs'
 
 // The voice clips in src/voices, as one module of base64 strings by clip id.
 const voices = {
@@ -20,6 +21,16 @@ const voices = {
   }
 }
 
+// The licence list for About > Licenses goes in after the build, which tells
+// what is in the page.
+const licences = {
+  name: 'notices-data',
+  setup (b) {
+    b.onResolve({ filter: /^notices-data$/ }, () => ({ path: 'notices-data', namespace: 'notices' }))
+    b.onLoad({ filter: /.*/, namespace: 'notices' }, () => ({ contents: 'export default "@@NOTICES@@"', loader: 'js' }))
+  }
+}
+
 const result = await build({
   entryPoints: ['src/table/main.js'],
   bundle: true,
@@ -28,28 +39,13 @@ const result = await build({
   write: false,
   legalComments: 'none',
   metafile: true,
-  plugins: [voices],
+  plugins: [voices, licences],
   loader: { '.jpg': 'dataurl' },
   define: { __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) }
 })
-// THIRD-PARTY-NOTICES.txt: the licence of every npm package bundled into the
-// page, read from the build itself so it stays in step.
-const packages = new Set()
-for (const file of Object.keys(result.metafile.inputs)) {
-  const m = file.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/)
-  if (m) packages.add(m[1])
-}
-let notices = 'GGNORE Roller includes the following third-party software.\n'
-for (const name of [...packages].sort()) {
-  const dir = 'node_modules/' + name
-  const { version, license } = JSON.parse(readFileSync(dir + '/package.json', 'utf8'))
-  const file = readdirSync(dir).find(f => /^licen[cs]e/i.test(f))
-  notices += `\n${'='.repeat(72)}\n${name} ${version} (${license})\n${'='.repeat(72)}\n\n` + (file ? readFileSync(dir + '/' + file, 'utf8').trim() : license) + '\n'
-}
-writeFileSync('THIRD-PARTY-NOTICES.txt', notices)
-
-const js = result.outputFiles[0].text.replace(/<\/script>/g, '<\\/script>')
-const html = `<!DOCTYPE html>
+function writePage (licenceList) {
+  const js = result.outputFiles[0].text.replace(/(["'`])@@NOTICES@@\1/, () => JSON.stringify(licenceList)).replace(/<\/script>/g, '<\\/script>')
+  const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -61,8 +57,14 @@ const html = `<!DOCTYPE html>
 </body>
 </html>
 `
+  writeFileSync('assets/table.html', html)
+  writeFileSync('app/table-html.js', '// Built by scripts/build-table.mjs. Do not edit.\nexport default ' + JSON.stringify(html) + '\n')
+  return html
+}
 mkdirSync('assets', { recursive: true })
 mkdirSync('app', { recursive: true })
-writeFileSync('assets/table.html', html)
-writeFileSync('app/table-html.js', '// Built by scripts/build-table.mjs. Do not edit.\nexport default ' + JSON.stringify(html) + '\n')
+if (!existsSync('app/table-html.js')) writePage('') // the phone app only bundles with a page in it
+const list = notices(Object.keys(result.metafile.inputs))
+writeFileSync('THIRD-PARTY-NOTICES.txt', list)
+const html = writePage(list)
 console.log('built assets/table.html (' + Math.round(html.length / 1024) + ' KB)')

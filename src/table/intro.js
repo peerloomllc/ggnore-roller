@@ -1,9 +1,10 @@
 // First run: a welcome, five tour cards and a send-off, in the gg no re voice.
 // Shown once (remembered in localStorage); Settings can replay it.
-//   showIntro({ talk, replay })
+//   showIntro({ talk, replay, voices })
 //     talk    plays a voice line for a moment: 'hello' when the tour starts,
 //             'ready' when it ends
 //     replay  true from Settings; nothing is remembered then
+//     voices  { on, toggle() }, for the button on the first screen
 
 export const INTRO_KEY = 'ggnore.intro'
 
@@ -20,6 +21,8 @@ const PIC = {
   saved: svg('<path d="M14 6h20v36l-10-8-10 8z"/>'),
   voices: svg('<path d="M8 10h32v20H22l-9 8v-8H8z"/><path d="M16 20h.01M24 20h.01M32 20h.01" stroke-width="4"/>')
 }
+const SPEAKER = '<path d="M22 10 12 18H4v12h8l10 8z"/>'
+const speaker = on => svg(SPEAKER + (on ? '<path d="M31 17a10 10 0 0 1 0 14M37 11a18 18 0 0 1 0 26"/>' : '<path d="M44 18 32 30M32 18l12 12"/>'))
 
 const CARDS = [
   { pic: 'dice', title: 'Grab some dice', body: 'Tap d4 through d% to add dice, or type an expression like 2d6+2. Press the X to clear everything.' },
@@ -47,6 +50,9 @@ const CSS = `
   #intro .one { width: 100%; max-width: 360px; flex: none; }
   #intro .go { background: #e0b84f; color: #1b1405; }
   #intro .plain { background: none; height: 36px; opacity: .65; font-weight: 600; }
+  #intro .voices { display: flex; align-items: center; gap: 8px; padding: 0 18px; }
+  #intro .voices svg { width: 20px; height: 20px; stroke-width: 4; }
+  #intro .voices[aria-checked=false] { color: rgba(244,241,230,.6); }
   #intro .dots { display: flex; gap: 6px; }
   #intro .dots span { width: 8px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.22); transition: width .3s, background .3s; }
   #intro .dots span.on { width: 22px; background: #e0b84f; }
@@ -81,7 +87,7 @@ function placeRoller (mark) {
   mark.style.height = top + small.offsetHeight + 'px'
 }
 
-export function showIntro ({ talk, replay = false }) {
+export function showIntro ({ talk, replay = false, voices }) {
   if (!document.getElementById('intro-css')) {
     const style = document.createElement('style')
     style.id = 'intro-css'
@@ -108,6 +114,12 @@ export function showIntro ({ talk, replay = false }) {
     draw()
   }
 
+  function drawVoices () {
+    const b = box.querySelector('.voices')
+    b.setAttribute('aria-checked', voices.on)
+    b.innerHTML = speaker(voices.on) + (voices.on ? 'Voices on' : 'Voices off')
+  }
+
   function draw () {
     if (card === -1) {
       box.innerHTML = `
@@ -117,10 +129,12 @@ export function showIntro ({ talk, replay = false }) {
           <p class="rise d2">A 3D dice roller with integrated stats, saved rolls, and optional voice lines from our podcast.</p>
         </div>
         <div class="foot">
+          <button type="button" class="voices" role="switch" aria-label="Voices" data-act="voices"></button>
           <button type="button" class="one go" data-act="next">Show me</button>
           <button type="button" class="plain" data-act="skip">Skip</button>
         </div>`
       placeRoller(box.querySelector('.mark'))
+      drawVoices()
     } else {
       const c = list[card]
       const last = card === list.length - 1
@@ -149,6 +163,7 @@ export function showIntro ({ talk, replay = false }) {
     if (act === 'next') card === list.length - 1 ? finish(true) : go(card + 1)
     else if (act === 'back') go(card - 1)
     else if (act === 'skip') finish(false)
+    else if (act === 'voices') { voices.toggle(); drawVoices() }
   })
   // Android's Back steps back a card; on the welcome it skips the intro.
   box.addEventListener('back', () => (card >= 0 ? go(card - 1) : finish(false)))

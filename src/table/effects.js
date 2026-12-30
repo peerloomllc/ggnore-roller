@@ -27,6 +27,13 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gloom { position: absolute; inset: 0; background: radial-gradient(transparent 30%, rgba(120,0,0,.65));
     animation: gloom 2.6s ease-out forwards; }
   @keyframes gloom { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* Reduced motion: the words fade in and out, and nothing flies or flashes. */
+  @media (prefers-reduced-motion: reduce) {
+    .banner.nat20, .banner.nat1 { animation: appear .5s both, fade .5s 2.2s forwards; }
+    .spark, .gloom { display: none; }
+  }
+  @keyframes appear { from { opacity: 0; } }
 </style>`)
 
 export function clearEffects () {
