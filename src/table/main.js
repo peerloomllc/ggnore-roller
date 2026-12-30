@@ -124,7 +124,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #notes li { margin-bottom: 8px; color: rgba(255,255,255,.8); }
   #notes li b { color: #fff; }
   #notes .ok { flex: none; margin-top: 12px; background: #e0b84f; color: #1b1405; }
-  #licenses { max-height: 85%; }
+  /* the 90px keep it below the round buttons at the top */
+  #licenses { max-height: min(85%, calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px)); }
   #licenses .list { font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: rgba(255,255,255,.8); }
   .pair { display: flex; gap: 10px; margin-bottom: 16px; }
   .pair > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
