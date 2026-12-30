@@ -17,6 +17,7 @@ import { rollFrom, addDie, addSymbolDie, isSymbols, diceFor, totalOf, notation }
 import { SYMBOL_DICE, resultOf, symbolIcon, dieIcon, isGood } from './symbols.js'
 import { openOdds } from './oddsPanel.js'
 import { openPanel, closePanels as close } from './panels.js'
+import { ask } from './ask.js'
 import { SKINS, TABLES, skinById, tableById } from './looks.js'
 import { createKnob } from './knob.js'
 import { startUpdateBar } from './updateBar.js'
@@ -26,6 +27,7 @@ import { startNotes } from './notes.js'
 import { hit, unlock, setSound, soundsPlayed } from './sounds.js'
 import { speak, setVoices, setLaughing, lineInfo } from './voices.js'
 import art from '../voices/show.jpg'
+import licenses from 'notices-data'
 import { settleMoments, startMoments } from './moments.js'
 import { odds } from '../odds/index.js'
 
@@ -82,7 +84,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .sec.open > div > div { visibility: visible; }
   .sec > div > div > :first-child { margin-top: 4px; }
   .switch { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; padding: 0 4px; font-size: 15px; }
-  #style-shake, #style-episodes { min-height: 52px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; font-size: 16px; }
+  #style-shake, #style-episodes, #style-updates { min-height: 52px; border-top: 1px solid rgba(255,255,255,.1); border-radius: 0; font-size: 16px; }
   .switch i { position: relative; width: 46px; height: 28px; border-radius: 14px; background: rgba(255,255,255,.18); transition: background .2s; flex: none; }
   .switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #f4f1e6; transition: transform .2s; }
   .switch[aria-checked=true] i { background: #c9a227; }
@@ -122,6 +124,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #notes li { margin-bottom: 8px; color: rgba(255,255,255,.8); }
   #notes li b { color: #fff; }
   #notes .ok { flex: none; margin-top: 12px; background: #e0b84f; color: #1b1405; }
+  #licenses { max-height: 85%; }
+  #licenses .list { font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: rgba(255,255,255,.8); }
   .pair { display: flex; gap: 10px; margin-bottom: 16px; }
   .pair > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
   a.btn { height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: #fff; font: 600 14px system-ui, sans-serif; text-decoration: none; }
@@ -222,6 +226,7 @@ document.body.innerHTML = `
         </div></div></div>
       <button type="button" class="switch" role="switch" id="style-shake">Shake to roll<i></i></button>
       <button type="button" class="switch" role="switch" id="style-episodes">New episode alerts<i></i></button>
+      <button type="button" class="switch" role="switch" id="style-updates">Check for updates<i></i></button>
       <div class="sec"><button type="button" class="go" id="open-about"><b>About</b><span>gg no re and this app</span></button></div>
     </div>
   </div>
@@ -239,12 +244,17 @@ document.body.innerHTML = `
       </div>
       <h3>The app</h3>
       <div class="pair"><button type="button" id="replay-intro">Replay the intro</button><a class="btn" href="https://peerloomllc.com" target="_blank" rel="noopener">Made by PeerLoom</a></div>
+      <div class="pair"><button type="button" id="open-licenses">Licenses</button></div>
     </div>
   </div>
   <div class="sheet" id="notes" role="dialog" aria-label="What’s new" tabindex="-1">
     <h2>What’s new <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
     <div class="list"></div>
     <button type="button" class="ok" data-close>OK</button>
+  </div>
+  <div class="sheet" id="licenses" role="dialog" aria-label="Licenses" tabindex="-1">
+    <h2>Licenses <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
+    <div class="list"></div>
   </div>
   <div class="sheet" id="history" role="dialog" aria-label="This session" tabindex="-1">
     <h2>This session <button class="icon x" type="button" aria-label="Close" data-close>${ICON.clear}</button></h2>
@@ -433,6 +443,7 @@ function loadSaved () {
   try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || [] } catch { return [] }
 }
 function storeSaved (list) {
+  if (staged) return
   try { localStorage.setItem(SAVED_KEY, JSON.stringify(list)) } catch {}
 }
 
@@ -447,12 +458,13 @@ function showSaved () {
     del.className = 'del wide'
     del.textContent = 'Delete'
     del.setAttribute('aria-label', 'Delete ' + s.name)
-    del.onclick = () => {
+    del.onclick = () => ask('Delete \u201c' + s.name + '\u201d?', 'Delete', () => {
       const next = loadSaved()
       next.splice(i, 1)
       storeSaved(next)
       showSaved()
-    }
+      $('saved').focus({ preventScroll: true }) // its Delete button is gone
+    })
     row.appendChild(del)
     box.appendChild(row)
   })
@@ -461,7 +473,7 @@ function showSaved () {
 $('save-form').onsubmit = (e) => {
   e.preventDefault()
   const roll = $('save-roll').value.trim()
-  try { rollFrom(roll) } catch (err) { return hint(err.message, true) }
+  try { rollFrom(roll) } catch (err) { return ask(err.message) }
   const name = $('save-name').value.trim() || roll
   storeSaved(loadSaved().concat({ name, roll }))
   talk(['save'])
@@ -518,8 +530,9 @@ document.addEventListener('click', e => {
   send({ type: 'open', url: a.href })
 })
 
-// Dice skin, table, dice sounds, voice lines, shake to roll and episode alerts, kept on this device.
-let style = { dice: 'bone', table: 'pine', sound: true, voices: 5, shake: true, episodes: true }
+// Dice skin, table, dice sounds, voice lines, shake to roll, episode alerts and
+// update checks, kept on this device.
+let style = { dice: 'bone', table: 'pine', sound: true, voices: 5, shake: true, episodes: true, updates: true }
 try { style = { ...style, ...JSON.parse(localStorage.getItem(STYLE_KEY)) } } catch {}
 if (typeof style.voices === 'boolean') style.voices = style.voices ? 5 : 0 // it was an on/off switch at first
 
@@ -538,6 +551,8 @@ function applyStyle () {
   $('style-shake').setAttribute('aria-checked', style.shake)
   send({ type: 'shake', on: style.shake }) // the phone app reads the sensor
   $('style-episodes').setAttribute('aria-checked', style.episodes)
+  $('style-updates').setAttribute('aria-checked', style.updates)
+  if (window.ggnoreUpdates) window.ggnoreUpdates.setOn(style.updates)
   setKnob(style.voices)
   $('voices-level').textContent = HOW_OFTEN[style.voices]
   $('style-voices').setAttribute('aria-valuetext', HOW_OFTEN[style.voices])
@@ -588,6 +603,8 @@ $('style-sound').onclick = () => { style.sound = !style.sound; applyStyle() }
 $('style-shake').onclick = () => { style.shake = !style.shake; applyStyle() }
 if (!window.ReactNativeWebView) $('style-shake').style.display = 'none' // phones only
 $('style-episodes').onclick = () => { style.episodes = !style.episodes; applyStyle(); checkEpisodes() }
+$('style-updates').onclick = () => { style.updates = !style.updates; applyStyle() }
+if (!window.ggnoreUpdates) $('style-updates').style.display = 'none' // desktop only
 applyStyle()
 
 // A new episode of the show: a card over the table and a voice line. Waits for
@@ -649,9 +666,21 @@ window.addEventListener('keydown', e => {
 })
 window.dispatchEvent(new Event('resize'))
 
-const intro = (replay) => showIntro({ talk: (m) => talk(m), replay })
+// The first screen can turn the voices off, and back on as they were.
+const voices = {
+  level: 5,
+  get on () { return style.voices > 0 },
+  toggle () {
+    if (style.voices) voices.level = style.voices
+    style.voices = style.voices ? 0 : voices.level
+    applyStyle()
+  }
+}
+const intro = (replay) => showIntro({ talk: (m) => talk(m), replay, voices })
 $('replay-intro').onclick = () => { close(); intro(true) }
 $('open-about').onclick = () => open('about')
+$('licenses').querySelector('.list').textContent = licenses
+$('open-licenses').onclick = () => open('licenses')
 // Donation links are left out on iPhone (App Store guideline 3.1.1), as in the
 // other PeerLoom apps.
 if (window.ggnorePlatform === 'ios') $('support').remove()
@@ -686,9 +715,11 @@ function send (msg) {
 }
 
 // state, showResults, soundsPlayed and line are for tests.
-// Android's Back: step back in the intro, else close the open panel. False
-// when there is nothing to close, so the phone app can leave.
+// Android's Back: close the pop-up, step back in the intro, else close the open
+// panel. False when there is nothing to close, so the phone app can leave.
 function back () {
+  const pop = document.querySelector('#ask [data-no]')
+  if (pop) { pop.click(); return true }
   const intro = document.getElementById('intro')
   if (intro) { intro.dispatchEvent(new Event('back')); return true }
   const closer = document.querySelector('.sheet.open [data-close]')
@@ -697,10 +728,10 @@ function back () {
   return true
 }
 
-// Screenshot mode, for the store screenshots: the apps open scene N from a
-// ggnoreroller://scene/N link (scripts/android-screenshots.sh and
-// ios-screenshots.sh). Each scene sets the looks, rolls with the dice landing
-// on set values and opens a panel. Nothing is saved.
+// Screenshot mode, for the store screenshots (scripts/android-screenshots.sh
+// and ios-screenshots.sh): the test builds open scene N. Each scene sets the
+// looks, rolls with the dice landing on set values and opens a panel. Nothing
+// is saved.
 const CANNED_SAVED = [
   { name: 'Longsword', roll: 'd20+5' },
   { name: 'Sneak attack', roll: '3d6+4' },

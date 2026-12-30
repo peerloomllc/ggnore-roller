@@ -44,7 +44,7 @@ fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify({
   desktopName: 'ggnore-roller.desktop',
   author: { name: 'PeerLoom LLC', email: 'support@peerloomllc.com' },
   homepage: 'https://github.com/peerloomllc/ggnore-roller',
-  license: 'UNLICENSED'
+  license: 'MIT'
 }, null, 2))
 
 const config = {

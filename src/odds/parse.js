@@ -13,6 +13,10 @@
 const MAX_DICE = 100
 const MAX_SIDES = 1000
 const MAX_KEEP_DICE = 20
+// What the dice of a whole roll, and of one term that keeps or drops dice, may
+// add up to: the odds of bigger ones take seconds to work out.
+const MAX_TOTAL = 10000
+const MAX_KEEP_TOTAL = 2000
 
 export function parse (text) {
   let s = String(text).toLowerCase().trim()
@@ -40,6 +44,7 @@ export function parse (text) {
     terms.push(term(m[2], m[1] === '-' ? -1 : 1, text))
   }
   if (pos !== s.length || !terms.length) throw new Error('Could not read "' + text + '"')
+  if (terms.reduce((n, t) => n + (t.count * t.sides || 0), 0) > MAX_TOTAL) throw new Error('Too big: the dice can add up to 10,000 at most')
   return terms
 }
 
@@ -68,5 +73,6 @@ function term (t, sign, text) {
   if (count < 1 || count > MAX_DICE) throw new Error('Use 1 to ' + MAX_DICE + ' dice')
   if (keep !== count && count > MAX_KEEP_DICE) throw new Error('Keep and drop work with up to ' + MAX_KEEP_DICE + ' dice')
   if (sides < 2 || sides > MAX_SIDES) throw new Error('Dice need 2 to ' + MAX_SIDES + ' sides')
+  if (keep !== count && count * sides > MAX_KEEP_TOTAL) throw new Error('Too big: with keep or drop, the dice can add up to 2,000 at most')
   return { sign, count, sides, keep, keepHighest }
 }

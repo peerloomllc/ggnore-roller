@@ -12,6 +12,8 @@ app.whenReady().then(async () => {
   const feed = (id, title, date) => `<?xml version="1.0"?><rss><channel><title>show</title><item><title><![CDATA[${title}]]></title><guid>${id}</guid><link>https://example.com/${id}</link><pubDate>${date}</pubDate></item></channel></rss>`
   let rss = feed('e1', 'Old', 'Fri, 31 Jul 2026 12:00:00 GMT')
   session.defaultSession.protocol.handle('https', () => new Response(rss, { headers: { 'access-control-allow-origin': '*' } }))
+  const checks = [] // what the page says about "Check for updates"
+  ipcMain.on('update:on', (e, on) => checks.push(on))
   ipcMain.handle('update:state', () => update)
   ipcMain.handle('update:apply', () => { update.apply = { status: 'running' }; win.webContents.send('update:changed') })
   const win = new BrowserWindow({ width: 900, height: 760, show: false, webPreferences: { offscreen: true, backgroundThrottling: false, preload: path.join(__dirname, '..', 'desktop/preload.cjs') } })
@@ -182,6 +184,48 @@ app.whenReady().then(async () => {
     ].join(', ')`)
     if (reader !== 'result, rows, panels, no shake switch') failed = true
     console.log((reader === 'result, rows, panels, no shake switch' ? 'PASS' : 'FAIL') + ' screen reader: ' + reader)
+    const same = (name, got, want) => {
+      if (got !== want) failed = true
+      console.log((got === want ? 'PASS ' : 'FAIL ') + name + ': ' + got)
+    }
+    // Saved rolls: a typing mistake and Delete each ask in a pop-up.
+    const pop = () => run("(document.getElementById('ask')?.innerText || 'none').replace(/\\s+/g, ' ') + ' ' + JSON.parse(localStorage.getItem('ggnore.saved') || '[]').length")
+    const pops = []
+    await run("localStorage.removeItem('ggnore.saved'); document.getElementById('open-saved').click(); document.getElementById('save-name').value = 'Fire'; document.getElementById('save-roll').value = '2d6 fire'")
+    await press('#save-form [type=submit]'); pops.push(await pop())
+    await press('#ask button'); pops.push(await run("document.getElementById('save-roll').value"))
+    await run("document.getElementById('save-roll').value = '2d6'")
+    await press('#save-form [type=submit]'); pops.push(await pop())
+    await press('#saved-list .del'); pops.push(await pop())
+    await key('Tab'); await key('Escape'); pops.push(await pop())
+    await press('#saved-list .del')
+    await run('window.ggnore.back()'); pops.push(await pop())
+    await press('#saved-list .del'); await press('#ask .yes'); pops.push(await pop() + ' ' + await where())
+    same('saved rolls', pops.join(' / '), 'Could not read "2d6 fire" OK 0 / 2d6 fire / none 1 / Delete \u201cFire\u201d? Cancel Delete 1 / none 1 / none 1 / none 0 saved saved')
+    // The first screen turns the voices off, and back on as they were.
+    const dial = () => run("document.querySelector('#intro .voices').textContent.trim() + ' ' + JSON.parse(localStorage.getItem('ggnore.style')).voices")
+    await run("localStorage.setItem('ggnore.style', JSON.stringify({ ...JSON.parse(localStorage.getItem('ggnore.style')), voices: 8 })); localStorage.removeItem('ggnore.intro')")
+    const loaded = new Promise(resolve => win.webContents.once('did-finish-load', resolve))
+    win.reload()
+    await loaded
+    const dials = [await dial()]
+    for (let i = 0; i < 2; i++) { await press('#intro .voices'); dials.push(await dial()) }
+    same('voices on the first screen', dials.join(' / '), 'Voices on 8 / Voices off 0 / Voices on 8')
+    await press('#intro [data-act=skip]')
+    // Reduced motion: the words fade, no sparks and no red flash.
+    win.webContents.debugger.attach()
+    const effect = async (value) => {
+      await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value }] })
+      const out = []
+      for (const crit of ['nat20', 'nat1']) out.push(await run(`window.ggnore.showResults([], '${crit}'); getComputedStyle(document.querySelector('#fx .banner')).animationName + ' ' + [...document.querySelectorAll('#fx .spark, #fx .gloom')].filter(e => e.checkVisibility()).length`))
+      return out.join(', ')
+    }
+    same('reduced motion', await effect('reduce') + ' / ' + await effect('no-preference'), 'appear, fade 0, appear, fade 0 / slam, fade 70, drop, wobble, fade 1')
+    checks.length = 0
+    await press('#style-updates'); await press('#style-updates')
+    same('update switch', checks.join(' / '), 'false / true')
+    await press('#open-licenses')
+    same('licenses', await run("(() => { const t = document.querySelector('.sheet.open .list').innerText; return ['three ', 'cannon-es ', 'react-native ', 'expo ', 'AndroidX', 'glog'].filter(n => t.includes(n)).length + ' of 6' })()"), '6 of 6')
   } catch (err) {
     failed = true
     console.log('FAIL: ' + err.message)

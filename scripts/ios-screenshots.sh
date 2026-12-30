@@ -2,8 +2,7 @@
 # Store screenshots on the iPhone Simulator, from screenshot mode (scene() in
 # src/table/main.js). Run from Linux: builds and installs with
 # scripts/build-ios-sim.sh, then on the Mac Mini launches the app with
-# -ggnoreScene N for each scene (a ggnoreroller:// link would ask "Open in
-# GGNORE Roller?" first), captures it with `xcrun simctl io screenshot`
+# -ggnoreScene N for each scene, captures it with `xcrun simctl io screenshot`
 # and copies the PNGs back here. From PearNote's.
 #
 # Usage: scripts/ios-screenshots.sh

@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Accelerometer } from 'expo-sensors'
 import * as Haptics from 'expo-haptics'
-import { buzz } from '../modules/knob-buzz'
+import { buzz, testBuild } from '../modules/knob-buzz'
 import html from './table-html'
 
 // Total force in g that counts as a shake, and the quiet time after one.
@@ -58,10 +58,10 @@ function Roller () {
     return () => sub.remove()
   }, [])
 
-  // Screenshot mode: a ggnoreroller://scene/N link (Android,
+  // Screenshot mode: a ggnoreroller://scene/N link (Android test builds only,
   // scripts/android-screenshots.sh) or a -ggnoreScene N launch argument
-  // (iPhone Simulator, scripts/ios-screenshots.sh, where a link asks first)
-  // shows store screenshot scene N.
+  // (iPhone Simulator, scripts/ios-screenshots.sh) shows store screenshot
+  // scene N.
   const loaded = useRef(false)
   const scene = useRef(0)
   const showScene = () => {
@@ -73,6 +73,7 @@ function Roller () {
       if (m) { scene.current = Number(m[1]); showScene() }
     }
     if (Platform.OS === 'ios' && Settings.get('ggnoreScene')) take('ggnoreroller://scene/' + Settings.get('ggnoreScene'))
+    if (!testBuild) return
     Linking.getInitialURL().then(take)
     const sub = Linking.addEventListener('url', e => take(e.url))
     return () => sub.remove()

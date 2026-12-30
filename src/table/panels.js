@@ -13,7 +13,7 @@ export function closePanels () {
   if (!panel) return
   const inside = panel.contains(document.activeElement)
   panel.classList.remove('open')
-  // Back to the button that opens it. About and What's new are in Settings.
-  const from = { about: 'style', notes: 'style' }[panel.id] || panel.id
+  // Back to the button that opens it. About, What's new and Licenses are in Settings.
+  const from = { about: 'style', notes: 'style', licenses: 'style' }[panel.id] || panel.id
   if (inside) document.getElementById('open-' + from).focus({ preventScroll: true })
 }

@@ -1,6 +1,7 @@
 package expo.modules.knobbuzz
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -10,6 +11,10 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class KnobBuzzModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("KnobBuzz")
+
+    Constant("testBuild") {
+      ((appContext.reactContext?.applicationInfo?.flags ?: 0) and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    }
 
     Function("buzz") { strength: Double ->
       @Suppress("DEPRECATION")

@@ -80,7 +80,15 @@ function startUpdates ({ app, onChange }) {
     onQuit: () => setTimeout(() => app.quit(), 500)
   })
   const manual = needsAdmin()
+  let on = true // the checker starts by itself
   return {
+    // "Check for updates" in Settings; the page says how it is set when it opens.
+    setOn: (want) => {
+      if (want === on) return
+      on = want
+      if (on) checker.start()
+      else checker.stop()
+    },
     state: () => ({ update: checker.get(), apply: manual ? { status: 'needs-manual' } : applier.getState() }),
     apply: () => { if (manual) return; applier.apply().then(onChange, onChange); onChange() }
   }
