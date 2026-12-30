@@ -56,6 +56,7 @@ const config = {
   files: ['desktop/**', 'assets/table.html', 'package.json', 'LICENSE', 'NOTICE.md', 'THIRD-PARTY-NOTICES.txt'],
   icon: path.join(root, 'desktop/build/icon.png'),
   artifactName: 'GGNORE-Roller-${version}-${os}-${arch}.${ext}',
+  toolsets: { appimage: '1.0.3' },
   linux: { category: 'Game', executableName: 'ggnore-roller', synopsis: 'Dice roller with gg no re voice lines', syncDesktopName: true },
   deb: { packageName: 'ggnore-roller' },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true, artifactName: 'GGNORE-Roller-Setup-${version}.${ext}' },
