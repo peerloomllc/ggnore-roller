@@ -21,6 +21,7 @@ export default function App () {
 
 function Roller () {
   const web = useRef(null)
+  const [page, setPage] = useState(0) // counting up mounts a new WebView
   // Keep the page clear of the status bar and the gesture bar.
   const insets = useSafeAreaInsets()
   // Android draws the app under the keyboard, so make room for it here.
@@ -98,11 +99,15 @@ function Roller () {
     <View style={{ flex: 1, backgroundColor: '#10251a', paddingTop: insets.top, paddingBottom: keyboard + insets.bottom }}>
       <StatusBar style='light' />
       <WebView
+        key={page}
         ref={web}
         source={{ html, baseUrl: 'https://ggnore-roller.local/' }}
         originWhitelist={['*']}
         onMessage={onMessage}
         onLoadEnd={() => { loaded.current = true; showScene() }}
+        // iOS ends the page's process while the app waits in the background, and
+        // without this the screen stays black.
+        onContentProcessDidTerminate={() => { loaded.current = false; setPage(n => n + 1) }}
         style={{ flex: 1, backgroundColor: '#10251a' }}
         scrollEnabled={false}
         bounces={false}
