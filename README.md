@@ -6,8 +6,8 @@ Android, iPhone, Mac, Windows and Linux. No account, no ads and no tracking.
 
 ## Download
 
-- **Android:** [Zapstore](https://zapstore.dev/apps/com.peerloom.ggnoreroller)
-  or the APK from [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=com.peerloom.ggnoreroller),
+  [Zapstore](https://zapstore.dev/apps/com.peerloom.ggnoreroller) or the APK from [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
 - **Mac:** the .dmg for Apple silicon (arm64) or Intel (x64) from
   [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
 - **Windows:** GGNORE-Roller-Setup from
@@ -16,7 +16,7 @@ Android, iPhone, Mac, Windows and Linux. No account, no ads and no tracking.
   then Run anyway
 - **Linux:** the AppImage, or the .deb for Debian and Ubuntu, from
   [GitHub Releases](https://github.com/peerloomllc/ggnore-roller/releases/latest)
-- **Google Play and the App Store:** coming soon
+- **App Store:** coming soon
 
 ## Features
 
