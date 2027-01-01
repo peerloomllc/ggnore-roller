@@ -4,7 +4,14 @@
 // Run with: npm run smoke:desktop
 
 const { app, BrowserWindow, ipcMain, session } = require('electron')
+const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
+
+// An empty profile each time, so nothing the last run changed is left over.
+const profile = path.join(os.tmpdir(), 'ggnore-smoke')
+fs.rmSync(profile, { recursive: true, force: true })
+app.setPath('userData', profile)
 
 app.whenReady().then(async () => {
   let update = null
