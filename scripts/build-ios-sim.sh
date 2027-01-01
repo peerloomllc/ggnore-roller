@@ -22,7 +22,7 @@ rsync -a --delete --rsync-path=/opt/homebrew/bin/rsync --exclude node_modules --
   --exclude /research --exclude /build "$ROOT/" "$MAC:$REMOTE/"
 
 echo "==> install, build page, prebuild, pods, build (Simulator)"
-ssh -o BatchMode=yes "$MAC" "zsh -lc 'set -e
+ssh -o BatchMode=yes "$MAC" "zsh -lc 'set -e -o pipefail
   export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
   cd ~/$REMOTE && npm install --no-audit --no-fund --silent
   npm run build:table >/dev/null
