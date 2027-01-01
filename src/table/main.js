@@ -54,6 +54,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
   #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 64px 14px;
     color: #fff; text-align: center; background: linear-gradient(rgba(6,12,9,.78) 55%, rgba(6,12,9,0)); pointer-events: none; }
+  #again { position: absolute; inset: 0 64px; width: auto; height: auto; padding: 0; background: none; pointer-events: auto; }
   #roll { font-size: 15px; opacity: .8; min-height: 19px; }
   #total { font-size: 60px; font-weight: 900; line-height: 1.05; min-height: 63px; text-shadow: 0 2px 8px #000; }
   #total.nat20 { color: #ffd54f; }
@@ -117,7 +118,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #about h3 { margin: 4px 0 8px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; text-align: left; }
   #about p { margin: 0 0 12px; font-size: 14px; line-height: 1.45; opacity: .85; text-align: left; }
   #about .ver button { height: auto; padding: 8px 4px; background: none; color: #e0b84f; font: inherit; }
-  #notes { max-height: 85%; }
   #notes h3 { margin: 12px 0 6px; font-size: 14px; color: #e0b84f; opacity: 1; text-align: center; }
   #notes h4 { margin: 16px 0 0; font-size: 17px; text-align: center; }
   #notes ul { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
@@ -125,7 +125,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #notes li b { color: #fff; }
   #notes .ok { flex: none; margin-top: 12px; background: #e0b84f; color: #1b1405; }
   /* the 90px keep it below the round buttons at the top */
-  #licenses { max-height: min(85%, calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px)); }
+  #notes, #licenses { max-height: min(85%, calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 90px)); }
   #licenses .list { font-size: 12px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: rgba(255,255,255,.8); }
   .pair { display: flex; gap: 10px; margin-bottom: 16px; }
   .pair > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
@@ -188,7 +188,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 
 document.body.innerHTML = `
   <canvas id="table"></canvas>
-  <div id="top"><div id="roll"></div><div role="status"><div id="total"></div><div id="text"></div></div><div id="hint"></div></div>
+  <div id="top"><div id="roll"></div><div role="status"><div id="total"></div><div id="text"></div></div><div id="hint"></div><button id="again" type="button" aria-label="Roll again" hidden></button></div>
   <button id="open-style" class="icon" type="button" aria-label="Settings">${ICON.settings}</button>
   <a id="said" target="_blank" rel="noopener"><img alt=""><div><b></b><span></span></div></a>
   <button id="open-odds" class="icon" type="button" aria-label="Odds">${ICON.odds}</button>
@@ -315,6 +315,7 @@ const table = createTable($('table'), {
     said.rerolling = false
   },
   onSettle: (dice) => {
+    $('again').hidden = false
     if (isSymbols(terms)) return settleSymbols(dice)
     const r = totalOf(terms, dice.map(d => d.value))
     const roll = notation(terms)
@@ -405,6 +406,7 @@ clear.innerHTML = ICON.clear
 clear.setAttribute('aria-label', 'Clear the table')
 clear.onclick = () => {
   if (terms.length) talk(['clear'])
+  $('again').hidden = true
   start([])
   clearEffects()
   $('roll').textContent = ''
@@ -647,6 +649,8 @@ $('table').addEventListener('click', (e) => {
   if (i >= 0) { said.rerolling = true; table.rollOne(i) }
   else table.roll()
 })
+// For screen readers, which cannot use the table: an unseen button over the result.
+$('again').onclick = () => { if (table.count && !table.rolling) { close(); table.roll() } }
 // Sound may only start after a tap or a key press (iOS counts the end of a
 // touch or a click, not the start).
 window.addEventListener('pointerdown', unlock)

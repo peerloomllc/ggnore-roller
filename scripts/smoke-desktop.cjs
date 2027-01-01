@@ -41,9 +41,10 @@ app.whenReady().then(async () => {
     await check('typed', await waitResult(`
       document.getElementById('type').value = '4d6 drop lowest + 2'
       document.getElementById('typed').requestSubmit()`), '4d6 drop lowest + 2')
+    await check('roll again button', await waitResult("document.getElementById('again').click()"), '4d6 drop lowest + 2')
     const rows = await run("document.getElementById('open-history').click(); document.querySelectorAll('#history-list .item').length")
-    if (rows !== 2) failed = true
-    console.log((rows === 2 ? 'PASS' : 'FAIL') + ' history: ' + rows + ' rolls listed')
+    if (rows !== 3) failed = true
+    console.log((rows === 3 ? 'PASS' : 'FAIL') + ' history: ' + rows + ' rolls listed')
     const odds = await run(`(() => {
       document.getElementById('open-odds').click()
       const a = document.getElementById('odds-a'); a.value = '3d6'
