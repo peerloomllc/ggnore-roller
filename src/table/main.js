@@ -51,7 +51,7 @@ const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : ''
 document.head.insertAdjacentHTML('beforeend', `<style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #10251a; font-family: system-ui, sans-serif;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #table { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; }
   #top { position: fixed; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 10px) 64px 14px;
     color: #fff; text-align: center; background: linear-gradient(rgba(6,12,9,.78) 55%, rgba(6,12,9,0)); pointer-events: none; }
   #again { position: absolute; inset: 0 64px; width: auto; height: auto; padding: 0; background: none; pointer-events: auto; }
@@ -173,7 +173,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .item .sub { font-size: 13px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .sum { font-size: 22px; font-weight: 800; min-width: 44px; text-align: right; }
   .sheet input { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; border: 0; border-radius: 20px; padding: 0 14px;
-    font: 15px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
+    font: 16px system-ui, sans-serif; background: rgba(255,255,255,.1); color: #fff; -webkit-user-select: text; user-select: text; }
   .sheet input::placeholder { color: rgba(255,255,255,.5); }
   .dial { padding: 8px 4px 14px; text-align: center; font: 600 15px system-ui, sans-serif; }
   .dial small { display: block; font-size: 13px; font-weight: 400; opacity: .75; }
@@ -702,10 +702,24 @@ if (!introDone()) intro(false)
 startUpdateBar($('update'))
 
 // iPhone: the keyboard covers the page instead of shrinking it, so lift the
-// roll box and panels by the part it covers.
+// roll box and panels by the part it covers. Ignore viewport updates while
+// zoomed in, and reset the scroll position once a zoom ends (Android WebView
+// can otherwise stay shifted under the status bar).
+let zoomed = false
+let resetTimer = 0
 function lift () {
   const v = window.visualViewport
   if (!v) return
+  if (v.scale > 1.01) {
+    zoomed = true
+    clearTimeout(resetTimer)
+    return
+  }
+  if (zoomed) {
+    zoomed = false
+    clearTimeout(resetTimer)
+    resetTimer = setTimeout(() => { document.documentElement.scrollIntoView() }, 300)
+  }
   const covered = Math.max(0, window.innerHeight - v.height - v.offsetTop)
   document.documentElement.style.setProperty('--kb', covered + 'px')
   if (v.offsetTop) window.scrollTo(0, 0)
